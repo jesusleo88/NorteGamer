@@ -13,7 +13,7 @@ const config = {
   port: parseInt(process.env.PORT || '3000', 10),
   appUrl: (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, ''),
   brand: {
-    name: process.env.BRAND_NAME || '[NOMBRE DE MARCA]',
+    name: process.env.BRAND_NAME || 'NorteGamer',
     tagline: process.env.BRAND_TAGLINE || 'Servicio técnico especializado en computadoras',
     phone: process.env.BRAND_PHONE || '',
     email: process.env.BRAND_EMAIL || '',

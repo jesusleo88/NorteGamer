@@ -1,10 +1,10 @@
-# [NOMBRE DE MARCA] · Plataforma de servicio técnico — Etapa 1
+# NorteGamer · Plataforma de servicio técnico — Etapa 1
 
 Sistema web para administrar el **circuito completo de una reparación**: desde que el cliente pide el
 servicio hasta que recibe su computadora y se cierra el ticket. Incluye portal del cliente, panel de
 administración, panel técnico y panel comercial (dos vendedores independientes).
 
-> El nombre comercial es provisorio: se cambia con la variable `BRAND_NAME` del archivo `.env`.
+> Marca: **NorteGamer** (configurable con la variable `BRAND_NAME` del archivo `.env`).
 
 ## Requisitos
 
