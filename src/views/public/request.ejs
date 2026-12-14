@@ -1,0 +1,75 @@
+<% const o = old || {}; const oc = o.client || {}; const oe = o.equipment || {}; const svc = o.service_type || preset; %>
+<div class="page-head"><div class="container narrow"><span class="eyebrow">&gt;_ nueva solicitud</span><h1>Solicitá tu presupuesto</h1><p>Completá los datos y recibí tu número de ticket al instante.</p></div></div>
+<div class="container narrow">
+  <form class="overlap" method="post" action="/solicitar" enctype="multipart/form-data" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="honeypot" aria-hidden="true"><label>No completar <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+    <%- include('../partials/flash') %>
+
+    <div class="card">
+      <div class="form-step"><span class="n">1</span><h2>¿Qué servicio necesitás?</h2></div>
+      <fieldset><legend class="sr-only">Servicio</legend>
+        <div class="choice-grid">
+          <% Object.entries(cat.SERVICES).forEach(function (e) { %>
+          <label class="choice"><input type="radio" name="service_type" value="<%= e[0] %>" <%= svc === e[0] ? 'checked' : '' %> required><span><svg class="icon"><use href="#i-<%= e[1].icon %>"/></svg><%= e[1].label %><small><%= e[1].desc %></small></span></label>
+          <% }) %>
+        </div>
+      </fieldset>
+      <div class="field" style="margin-top:1rem"><label class="req" for="pd">Contanos el problema o lo que necesitás</label>
+        <textarea id="pd" name="problem_description" required minlength="10" maxlength="3000" placeholder="Ej.: La PC levanta mucha temperatura jugando y los ventiladores hacen ruido. Hace 2 años que no se limpia."><%= o.problem_description || '' %></textarea></div>
+    </div>
+
+    <div class="card">
+      <div class="form-step"><span class="n">2</span><h2>Tu equipo</h2></div>
+      <fieldset><legend class="label req">Tipo de equipo</legend>
+        <div class="choice-grid">
+          <% const eqIcons = { pc_gamer: 'tower', pc_escritorio: 'tower', notebook: 'laptop', all_in_one: 'cpu', workstation: 'tower', otro: 'chip' };
+             Object.entries(cat.EQUIPMENT_TYPES).forEach(function (e) { %>
+          <label class="choice"><input type="radio" name="equipment[type]" value="<%= e[0] %>" <%= oe.type === e[0] ? 'checked' : '' %> required><span><svg class="icon"><use href="#i-<%= eqIcons[e[0]] %>"/></svg><%= e[1] %></span></label>
+          <% }) %>
+        </div>
+      </fieldset>
+      <p class="hint" style="margin:.9rem 0">Completá lo que sepas: si no conocés algún dato, dejalo en blanco. También podés subir un informe de CPU-Z, HWiNFO, Speccy o similar.</p>
+      <div class="grid-3">
+        <div class="field"><label for="eb">Marca</label><input id="eb" type="text" name="equipment[brand]" maxlength="80" value="<%= oe.brand || '' %>" placeholder="Ej.: Armada / Lenovo"></div>
+        <div class="field"><label for="em">Modelo</label><input id="em" type="text" name="equipment[model]" maxlength="120" value="<%= oe.model || '' %>"></div>
+        <div class="field"><label for="es">N.º de serie</label><input id="es" type="text" name="equipment[serial_number]" maxlength="120" value="<%= oe.serial_number || '' %>"></div>
+        <div class="field"><label for="ecpu">Procesador</label><input id="ecpu" type="text" name="equipment[cpu]" maxlength="120" value="<%= oe.cpu || '' %>" placeholder="Ej.: Ryzen 7 5800X"></div>
+        <div class="field"><label for="egpu">Placa de video</label><input id="egpu" type="text" name="equipment[gpu]" maxlength="120" value="<%= oe.gpu || '' %>" placeholder="Ej.: RTX 3070"></div>
+        <div class="field"><label for="eram">Memoria RAM</label><input id="eram" type="text" name="equipment[ram]" maxlength="120" value="<%= oe.ram || '' %>" placeholder="Ej.: 32 GB DDR4"></div>
+        <div class="field"><label for="est">Almacenamiento</label><input id="est" type="text" name="equipment[storage]" maxlength="160" value="<%= oe.storage || '' %>" placeholder="Ej.: SSD NVMe 1 TB"></div>
+        <div class="field"><label for="emb">Placa madre</label><input id="emb" type="text" name="equipment[motherboard]" maxlength="120" value="<%= oe.motherboard || '' %>"></div>
+        <div class="field"><label for="epsu">Fuente</label><input id="epsu" type="text" name="equipment[psu]" maxlength="120" value="<%= oe.psu || '' %>" placeholder="Ej.: 750 W 80+ Gold"></div>
+        <div class="field"><label for="ecase">Gabinete</label><input id="ecase" type="text" name="equipment[case_desc]" maxlength="120" value="<%= oe.case_desc || '' %>"></div>
+        <div class="field"><label for="eos">Sistema operativo</label><input id="eos" type="text" name="equipment[operating_system]" maxlength="80" value="<%= oe.operating_system || '' %>" placeholder="Ej.: Windows 11"></div>
+      </div>
+      <div class="field"><label for="eo">Otros datos (refrigeración, periféricos, etc.)</label><textarea id="eo" name="equipment[other_specs]" maxlength="2000" style="min-height:80px"><%= oe.other_specs || '' %></textarea></div>
+      <%- include('../partials/dropzone', { label: 'Fotos e informes de hardware', capture: false }) %>
+    </div>
+
+    <div class="card">
+      <div class="form-step"><span class="n">3</span><h2>Tus datos</h2></div>
+      <div class="grid-2">
+        <div class="field"><label class="req" for="cf">Nombre</label><input id="cf" type="text" name="client[first_name]" required maxlength="80" autocomplete="given-name" value="<%= oc.first_name || '' %>"></div>
+        <div class="field"><label class="req" for="cl">Apellido</label><input id="cl" type="text" name="client[last_name]" required maxlength="80" autocomplete="family-name" value="<%= oc.last_name || '' %>"></div>
+        <div class="field"><label class="req" for="cp">Teléfono / WhatsApp</label><input id="cp" type="tel" name="client[phone]" required autocomplete="tel" value="<%= oc.phone || '' %>" placeholder="Ej.: 11 5555-5555"></div>
+        <div class="field"><label for="ce">Email</label><input id="ce" type="email" name="client[email]" autocomplete="email" value="<%= oc.email || '' %>"><div class="hint">Te avisamos por email cada novedad.</div></div>
+        <div class="field"><label for="cd">DNI / CUIT</label><input id="cd" type="text" name="client[doc_number]" inputmode="numeric" value="<%= oc.doc_number || '' %>"><div class="hint">Lo usamos para identificarte en las actas.</div></div>
+        <div class="field"><label for="cc">Localidad</label><input id="cc" type="text" name="client[city]" maxlength="100" autocomplete="address-level2" value="<%= oc.city || '' %>"></div>
+        <div class="field span-2"><label for="ca">Domicilio</label><input id="ca" type="text" name="client[address]" maxlength="200" autocomplete="street-address" value="<%= oc.address || '' %>"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="form-step"><span class="n">4</span><h2>¿Cómo nos acercás el equipo?</h2></div>
+      <label class="check field"><input type="checkbox" name="pickup_requested" id="pickup" data-toggle="#pickup-box" <%= o.pickup_requested ? 'checked' : '' %>> <span><strong>Quiero que lo retiren por mi domicilio.</strong><br><span class="muted small">Coordinamos día y horario una vez aceptado el presupuesto.</span></span></label>
+      <div id="pickup-box" class="grid-2">
+        <div class="field"><label class="req" for="pa">Dirección de retiro</label><input id="pa" type="text" name="pickup_address" maxlength="200" value="<%= o.pickup_address || '' %>"></div>
+        <div class="field"><label for="pv">Disponibilidad horaria</label><input id="pv" type="text" name="pickup_availability" maxlength="200" value="<%= o.pickup_availability || '' %>" placeholder="Ej.: lunes a viernes de 14 a 18"></div>
+      </div>
+      <hr class="divider">
+      <label class="check field"><input type="checkbox" name="privacy_consent" required> <span>Acepto la <a href="/privacidad" target="_blank">política de privacidad</a> y el tratamiento de mis datos para gestionar el servicio (Ley 25.326).</span></label>
+      <button class="btn btn-primary btn-lg btn-block" type="submit">Enviar solicitud y generar ticket <svg class="icon"><use href="#i-arrow"/></svg></button>
+    </div>
+  </form>
+</div>

@@ -1,0 +1,5 @@
+<div class="page-title"><div><h1>Notificaciones</h1><p>Cola de avisos al cliente. Driver actual: registro interno (sin envío) salvo que se configure SMTP.</p></div></div>
+<% if (!list.length) { %><div class="empty">Sin notificaciones.</div><% } else { %>
+<div class="table-wrap"><table class="table responsive"><thead><tr><th>Fecha</th><th>Ticket</th><th>Canal</th><th>Destinatario</th><th>Plantilla</th><th>Estado</th></tr></thead><tbody>
+<% list.forEach(function (n) { const p = JSON.parse(n.payload_json || '{}'); %><tr><td data-label="Fecha"><%= fmt.dateTime(n.created_at) %></td><td class="mono" data-label="Ticket"><%= n.number || '—' %></td><td data-label="Canal"><%= n.channel %></td><td data-label="Destinatario"><%= n.recipient || '—' %></td><td class="primary" data-label="Mensaje"><strong><%= p.subject %></strong><div class="xsmall muted"><%= p.text %></div></td><td data-label="Estado"><span class="badge b-<%= { enviado: 'green', registrado: 'slate', error: 'red', pendiente: 'amber' }[n.status] %>"><%= n.status %></span></td></tr><% }) %>
+</tbody></table></div><% } %>

@@ -1,0 +1,13 @@
+<div class="page-title"><div><h1><%= client.first_name %> <%= client.last_name %> <% if (client.is_demo) { %><span class="badge b-demo">DEMO</span><% } %></h1><p>Cliente desde <%= fmt.date(client.created_at) %> · origen <%= client.source %><%= seller ? ' · captado por ' + seller.full_name : '' %></p></div>
+  <div class="btn-row"><a class="btn btn-outline" href="/panel/clientes/<%= client.id %>/editar"><svg class="icon"><use href="#i-pen"/></svg> Editar</a><a class="btn btn-primary" href="/panel/tickets/nuevo?cliente=<%= client.id %>"><svg class="icon"><use href="#i-plus"/></svg> Nueva solicitud</a></div></div>
+<div class="cols"><div>
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-ticket"/></svg> Historial de tickets</h2></div>
+    <% if (!list.length) { %><div class="empty">Sin tickets.</div><% } else { %><div class="queue"><% list.forEach(function (t) { %>
+      <a class="queue-item" href="/panel/tickets/<%= t.id %>"><span class="q-ico"><svg class="icon"><use href="#i-ticket"/></svg></span><div class="q-body"><div class="q-title"><span class="mono"><%= t.number %></span><%- include('../partials/status', { status: t.status }) %></div><div class="q-sub"><%= cat.SERVICES[t.service_type].label %> · <%= fmt.date(t.created_at) %></div></div><svg class="icon"><use href="#i-arrow"/></svg></a><% }) %></div><% } %></div>
+  <% if (sales.length) { %><div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-cash"/></svg> Ventas</h2></div><ul class="doc-list"><% sales.forEach(function (s) { %><li class="doc-item"><div class="doc-body"><div class="doc-title"><%= s.concept %></div><div class="doc-meta"><%= fmt.dateTime(s.sold_at) %></div></div><strong><%= fmt.money(s.amount_cents) %></strong></li><% }) %></ul></div><% } %>
+</div><div>
+  <div class="card"><div class="card-head"><h3>Datos de contacto</h3></div>
+    <dl class="kv"><div><dt>DNI/CUIT</dt><dd><%= client.doc_number || '—' %></dd></div><div><dt>Teléfono</dt><dd><a href="tel:<%= client.phone %>"><%= client.phone %></a></dd></div><div class="span-2"><dt>Email</dt><dd><%= client.email || '—' %></dd></div><div class="span-2"><dt>Domicilio</dt><dd><%= [client.address, client.city].filter(Boolean).join(', ') || '—' %></dd></div>
+      <div class="span-2"><dt>Consentimiento de datos</dt><dd><%= client.privacy_consent ? 'Sí · ' + fmt.dateTime(client.privacy_consent_at) : 'No registrado' %></dd></div></dl>
+    <% if (client.notes) { %><p class="small muted" style="margin-top:.8rem"><%= client.notes %></p><% } %></div>
+</div></div>

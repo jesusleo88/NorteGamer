@@ -1,0 +1,16 @@
+<%# Bloque de identificación + firma. Requiere: declaration, drawing(bool), idPrefix %>
+<div class="declaration">“<%= declaration %>”</div>
+<div class="grid-2">
+  <div class="field"><label class="req" for="<%= idPrefix %>name">Nombre y apellido</label><input id="<%= idPrefix %>name" type="text" name="signer_name" required minlength="4" maxlength="160" autocomplete="name"></div>
+  <div class="field"><label class="req" for="<%= idPrefix %>doc">DNI / CUIT</label><input id="<%= idPrefix %>doc" type="text" name="signer_doc" inputmode="numeric" required pattern="[0-9.\- ]{7,14}" autocomplete="off"></div>
+</div>
+<% if (drawing) { %>
+<div class="field">
+  <label class="req">Firma</label>
+  <div class="sigpad" data-sigpad="<%= idPrefix %>sig" data-required="1"><canvas aria-label="Recuadro para firmar con el dedo o el mouse"></canvas><span class="sig-x">✕</span><span class="sig-line"></span></div>
+  <input type="hidden" name="signature_data" id="<%= idPrefix %>sig">
+  <div class="btn-row" style="margin-top:.4rem"><button type="button" class="btn btn-ghost btn-sm" data-sig-clear="<%= idPrefix %>sig"><svg class="icon"><use href="#i-x"/></svg> Borrar firma</button><span class="hint">Firmá con el dedo (celular/tablet) o con el mouse.</span></div>
+</div>
+<% } %>
+<label class="check field"><input type="checkbox" name="accept" required> <span>Leí el documento y presto conformidad con la declaración anterior.</span></label>
+<p class="legal"><svg class="icon"><use href="#i-shield"/></svg> Firma electrónica (Ley 25.506, art. 5). Se registran fecha, hora, IP, dispositivo y la huella SHA-256 de la versión del documento. <strong>No es una firma digital certificada.</strong></p>

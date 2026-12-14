@@ -1,0 +1,421 @@
+<%
+const t = d.ticket, c = d.client, eq = d.equipment, role = user.role, s = t.status;
+const csrf = '<input type="hidden" name="_csrf" value="' + csrfToken + '">';
+const base = '/panel/tickets/' + t.id;
+const lastQc = d.qcs[0];
+const pendingReturnDoc = d.documents.find(function (x) { return x.type === 'acta_devolucion' && x.status === 'pendiente_firma'; });
+const receptionDoc = d.documents.find(function (x) { return x.type === 'acta_recepcion' && x.status !== 'anulado'; });
+const receptionSigned = receptionDoc && receptionDoc.status === 'firmado';
+const showContact = can('client.contact.view');
+// Próxima acción según rol y estado
+let na = null;
+if (s === 'solicitud' && can('quote.manage')) na = ['file', 'Preparar el presupuesto', d.draftQuote ? 'Hay un borrador guardado: revisalo y envialo al cliente.' : 'Cargá los ítems y envialo al cliente para su aprobación.', '#presupuestos', 'Ir a presupuestos'];
+else if (s === 'presupuestado') na = ['clock', 'Esperando respuesta del cliente', 'El cliente puede aceptar o rechazar desde el portal.' + (can('signature.presential') ? ' También podés registrar su decisión presencial.' : ''), '#presupuestos', 'Ver presupuesto'];
+else if (s === 'rechazado' && can('quote.manage')) na = ['alert', 'Presupuesto rechazado', 'Podés enviar una nueva versión o cancelar el ticket.', '#presupuestos', 'Nueva versión'];
+else if (s === 'aceptado' && can('reception.manage')) na = t.pickup_requested ? ['truck', 'Programar el retiro a domicilio', 'El cliente solicitó retiro en: ' + (t.pickup_address || '—'), '#recepcion', 'Programar retiro'] : ['box', 'Registrar el ingreso del equipo', 'Cuando el cliente traiga el equipo, registrá inventario, estado físico y fotos.', base + '/recepcion', 'Registrar recepción'];
+else if (s === 'retiro_programado' && can('reception.manage')) na = ['box', 'Registrar la recepción', 'Al retirar el equipo, completá el acta de recepción.', base + '/recepcion', 'Registrar recepción'];
+else if (s === 'recibido' && !receptionSigned) na = ['pen', 'Acta de recepción pendiente de firma', 'El diagnóstico no puede iniciar hasta que el cliente firme el acta (portal o presencial).', '#documentos', 'Ver documentos'];
+else if (s === 'recibido' && !t.technician_id && can('technician.assign')) na = ['user', 'Asignar técnico', 'El acta ya está firmada. Asigná un técnico para el diagnóstico.', '#tecnico', 'Asignar'];
+else if (s === 'recibido' && can('diagnosis.write')) na = ['search', 'Iniciar diagnóstico', 'Acta firmada. Ya podés comenzar el diagnóstico.', '#tecnico', 'Ir al banco técnico'];
+else if (s === 'en_diagnostico' && !d.diagnoses.length && role === 'tecnico') na = ['search', 'Registrar el diagnóstico', 'Cargá hallazgos, problemas, pruebas y fotos.', '#tecnico', 'Registrar diagnóstico'];
+else if (s === 'en_diagnostico' && d.diagnoses.length && can('workorder.create')) na = ['clipboard', 'Emitir la orden de trabajo', 'El diagnóstico está registrado. Generá la OT con el alcance autorizado.', '#tecnico', 'Emitir OT'];
+else if (s === 'en_reparacion' && role === 'tecnico') na = ['wrench', 'Ejecutar el trabajo autorizado', 'Registrá tareas, tiempos y repuestos. Al terminar, completá el control de calidad.', '#tecnico', 'Banco técnico'];
+else if (s === 'esperando_autorizacion') na = ['clock', 'Esperando autorización del cliente', 'Hay un trabajo adicional pendiente de respuesta.', '#tecnico', 'Ver detalle'];
+else if (s === 'control_calidad' && role === 'tecnico') na = lastQc && lastQc.result === 'aprobado' ? ['check', 'Marcar el trabajo como terminado', 'El control de calidad está aprobado. Se emitirá el informe técnico.', '#tecnico', 'Finalizar'] : ['shield', 'Completar control de calidad', '', '#tecnico', 'Ir'];
+else if (s === 'listo_entrega' && can('payment.manage') && d.balance.balance > 0) na = ['cash', 'Registrar el pago', 'Saldo pendiente: ' + fmt.money(d.balance.balance), '#pagos', 'Registrar pago'];
+else if (s === 'listo_entrega' && can('delivery.manage') && !pendingReturnDoc) na = ['truck', 'Emitir el acta de devolución', 'Programá la entrega y generá el acta para la conformidad del cliente.', '#entrega', 'Preparar entrega'];
+else if (s === 'listo_entrega' && pendingReturnDoc) na = ['pen', 'Esperando la conformidad del cliente', 'El cliente confirma la recepción desde el portal o firmando presencialmente.', '#documentos', 'Ver acta'];
+else if (s === 'entregado' && can('ticket.close')) na = ['check', 'Cerrar el ticket', 'El equipo fue entregado. Cerrá el ticket para finalizar el circuito.', '#entrega', 'Cerrar'];
+const tabs = [['resumen', 'Resumen'], ['presupuestos', 'Presupuestos', !!d.pendingQuote || (s === 'solicitud')], ['recepcion', 'Recepción'], ['tecnico', 'Técnico', d.pendingAuthorizations.length > 0], ['pagos', 'Pagos'], ['entrega', 'Entrega'], ['documentos', 'Documentos', d.pendingSignatureDocs.length > 0], ['archivos', 'Archivos (' + d.attachments.length + ')'], ['historial', 'Historial']];
+if (can('followup.write')) tabs.push(['comercial', 'Seguimiento']);
+%>
+<section class="ticket-head">
+  <div style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;justify-content:space-between">
+    <div style="display:flex;flex-wrap:wrap;gap:.6rem;align-items:center"><span class="num"><%= t.number %></span><%- include('../partials/status', { status: s }) %><% if (t.is_demo) { %><span class="badge b-demo">DEMO</span><% } %></div>
+    <span class="xsmall" style="color:var(--g400)">Canal: <%= t.channel %> · creado <%= fmt.dateTime(t.created_at) %></span>
+  </div>
+  <dl class="meta">
+    <div><dt>Cliente</dt><dd><%= c.first_name %> <%= c.last_name %></dd></div>
+    <div><dt>Equipo</dt><dd><%= cat.EQUIPMENT_TYPES[eq.type] %> <%= [eq.brand, eq.model].filter(Boolean).join(' ') %></dd></div>
+    <div><dt>Técnico</dt><dd><%= d.technician ? d.technician.full_name : 'Sin asignar' %></dd></div>
+    <div><dt>Vendedor</dt><dd><%= d.seller ? d.seller.full_name : '—' %></dd></div>
+    <div><dt>Saldo</dt><dd class="money <%= d.balance.balance > 0 ? 'due' : '' %>"><%= fmt.money(d.balance.balance) %> <span class="xsmall" style="color:var(--g500)">de <%= fmt.money(d.balance.due) %></span></dd></div>
+  </dl>
+</section>
+
+<% if (na) { %>
+<div class="next-action<%= ['clock'].includes(na[0]) ? ' neutral' : '' %>">
+  <span class="na-ico"><svg class="icon"><use href="#i-<%= na[0] %>"/></svg></span>
+  <div style="flex:1"><h3><%= na[1] %></h3><% if (na[2]) { %><p><%= na[2] %></p><% } %><a class="btn btn-primary btn-sm" href="<%= na[3] %>" <%= na[3][0] === '#' ? 'data-goto' : '' %>><%= na[4] %> <svg class="icon"><use href="#i-arrow"/></svg></a></div>
+</div>
+<% } %>
+
+<nav class="tabs" aria-label="Secciones del ticket"><% tabs.forEach(function (tb) { %><a href="#<%= tb[0] %>" data-tab="<%= tb[0] %>"><%= tb[1] %><% if (tb[2]) { %><span class="dot"></span><% } %></a><% }) %></nav>
+
+<%# ───────────── RESUMEN ───────────── %>
+<section class="tab-pane" id="resumen">
+  <div class="cols"><div>
+    <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-clipboard"/></svg> Solicitud</h2><span class="badge plain b-slate"><%= cat.SERVICES[t.service_type].label %></span></div>
+      <p style="white-space:pre-line"><%= t.problem_description %></p>
+      <% if (t.pickup_requested) { %><div class="alert alert-info"><svg class="icon"><use href="#i-truck"/></svg><div>Solicita <strong>retiro a domicilio</strong>: <%= t.pickup_address %><%= t.pickup_availability ? ' · ' + t.pickup_availability : '' %></div></div><% } %>
+    </div>
+    <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-tower"/></svg> Equipo</h2></div>
+      <dl class="kv kv-3">
+        <% [['Tipo', cat.EQUIPMENT_TYPES[eq.type]], ['Marca', eq.brand], ['Modelo', eq.model], ['N.º de serie', eq.serial_number], ['Procesador', eq.cpu], ['Placa de video', eq.gpu], ['RAM', eq.ram], ['Almacenamiento', eq.storage], ['Placa madre', eq.motherboard], ['Fuente', eq.psu], ['Gabinete', eq.case_desc], ['Sistema operativo', eq.operating_system]].forEach(function (p) { %>
+        <div><dt><%= p[0] %></dt><dd><%= p[1] || '—' %></dd></div><% }) %>
+      </dl>
+      <% if (eq.other_specs) { %><p class="muted small" style="margin-top:.8rem"><%= eq.other_specs %></p><% } %>
+    </div>
+  </div><div>
+    <div class="card"><div class="card-head"><h3><svg class="icon"><use href="#i-user"/></svg> Cliente</h3><% if (can('client.manage') && (role === 'admin' || c.captured_by_user_id === user.id)) { %><a class="btn btn-ghost btn-sm" href="/panel/clientes/<%= c.id %>">Ficha</a><% } %></div>
+      <dl class="kv"><div><dt>Nombre</dt><dd><%= c.first_name %> <%= c.last_name %></dd></div>
+      <% if (showContact) { %><div><dt>DNI/CUIT</dt><dd><%= c.doc_number || '—' %></dd></div><div><dt>Teléfono</dt><dd><a href="tel:<%= c.phone %>"><%= c.phone %></a></dd></div><div><dt>Email</dt><dd><%= c.email || '—' %></dd></div><div class="span-2"><dt>Domicilio</dt><dd><%= [c.address, c.city].filter(Boolean).join(', ') || '—' %></dd></div>
+      <% } else { %><div><dt>Contacto</dt><dd class="muted small">Restringido a administración y comercial</dd></div><% } %></dl>
+    </div>
+    <div class="card"><div class="card-head"><h3><svg class="icon"><use href="#i-history"/></svg> Últimos movimientos</h3></div>
+      <%- include('../partials/timeline', { history: d.history.slice(0, 4), forClient: false }) %></div>
+  </div></div>
+</section>
+
+<%# ───────────── PRESUPUESTOS ───────────── %>
+<section class="tab-pane" id="presupuestos">
+  <% if (can('quote.manage') && ['solicitud', 'presupuestado', 'rechazado'].includes(s)) { const src = d.draftQuote || d.pendingQuote || d.quotes[0]; const items = src && src.items.length ? src.items : [{ item_type: 'mano_obra' }]; const o = old.items ? old : null; %>
+  <div class="card accent">
+    <div class="card-head"><h2><svg class="icon"><use href="#i-pen"/></svg> <%= d.draftQuote ? 'Borrador v' + d.draftQuote.version : (d.pendingQuote ? 'Modificar presupuesto (nueva versión)' : 'Nuevo presupuesto') %></h2>
+      <% if (d.draftQuote) { %><a class="btn btn-outline btn-sm" target="_blank" href="<%= base %>/presupuestos/<%= d.draftQuote.id %>/vista-previa.pdf"><svg class="icon"><use href="#i-eye"/></svg> Vista previa PDF</a><% } %></div>
+    <% if (d.pendingQuote && !d.draftQuote) { %><p class="small muted">El cliente todavía no respondió la versión <%= d.pendingQuote.version %>. Al enviar una nueva versión, la anterior queda reemplazada.</p><% } %>
+    <form method="post" action="<%= base %>/presupuesto" data-quote>
+      <%- csrf %>
+      <div data-rows>
+        <div class="rows"><% (o ? Object.values(o.items) : items).forEach(function (it, i) { %><%- include('_quote-row', { it: it, i: i }) %><% }) %></div>
+        <template><%- include('_quote-row', { it: { item_type: 'mano_obra' }, i: '__i__' }) %></template>
+        <button type="button" class="btn btn-outline btn-sm" data-add-row style="margin-top:.6rem"><svg class="icon"><use href="#i-plus"/></svg> Agregar ítem</button>
+      </div>
+      <div class="grid-4" style="margin-top:1rem">
+        <div class="field"><label>Descuento $</label><input type="text" name="discount" inputmode="decimal" value="<%= o ? o.discount : (src && Number(src.discount_cents) ? (Number(src.discount_cents) / 100).toFixed(2).replace('.', ',') : '') %>"></div>
+        <div class="field"><label>Validez (días)</label><input type="number" name="valid_days" min="1" max="90" value="<%= o ? o.valid_days : (src ? src.valid_days : 7) %>"></div>
+        <div class="field"><label>Tiempo estimado</label><input type="text" name="estimated_time" value="<%= o ? o.estimated_time : (src && src.estimated_time || '') %>" placeholder="Ej.: 48 a 72 h hábiles"></div>
+        <div class="field"><label>Garantía</label><input type="text" name="warranty" value="<%= o ? o.warranty : (src && src.warranty || '') %>" placeholder="Ej.: 90 días sobre mano de obra"></div>
+      </div>
+      <div class="field"><label>Observaciones para el cliente</label><textarea name="notes" style="min-height:70px"><%= o ? o.notes : (src && src.notes || '') %></textarea></div>
+      <div class="totals"><div>Subtotal <span data-subtotal>—</span></div><div class="grand">Total <span data-total>—</span></div></div>
+      <div class="btn-row" style="justify-content:flex-end;margin-top:1rem">
+        <button class="btn btn-outline" type="submit" name="and_send" value="0">Guardar borrador</button>
+        <button class="btn btn-primary" type="submit" name="and_send" value="1" data-confirm="Se enviará el presupuesto al cliente. ¿Continuar?"><svg class="icon"><use href="#i-arrow"/></svg> Guardar y enviar al cliente</button>
+      </div>
+    </form>
+  </div>
+  <% } %>
+
+  <% if (d.pendingQuote && can('signature.presential')) { const q = d.pendingQuote; const qdoc = d.documents.find(function (x) { return x.type === 'presupuesto' && x.related_id === q.id && x.status === 'pendiente_firma'; }); %>
+  <details class="panel"><summary><svg class="icon"><use href="#i-pen"/></svg> Registrar decisión presencial del cliente (v<%= q.version %>)</summary><div class="panel-body">
+    <form method="post" action="<%= base %>/presupuestos/<%= q.id %>/decidir"><%- csrf %>
+      <%- include('../partials/signer', { declaration: DECLARATIONS.presupuesto_aceptado(qdoc ? qdoc.code : '', fmt.money(q.total_cents)) + ' / o su rechazo.', drawing: false, idPrefix: 'pq' }) %>
+      <div class="field"><label>Motivo de rechazo (si corresponde)</label><input type="text" name="rejection_reason" maxlength="1000"></div>
+      <div class="btn-row"><button class="btn btn-success" name="decision" value="aceptar" type="submit">El cliente ACEPTA</button><button class="btn btn-danger-outline" name="decision" value="rechazar" type="submit">El cliente RECHAZA</button></div>
+    </form></div></details>
+  <% } %>
+
+  <% if (!d.quotes.length) { %><div class="empty">Todavía no hay presupuestos.</div><% } %>
+  <% d.quotes.forEach(function (q) { const qs = cat.QUOTE_STATUSES[q.status]; const qdoc = d.documents.find(function (x) { return x.type === 'presupuesto' && x.related_id === q.id; }); %>
+  <div class="card">
+    <div class="card-head"><h3>Presupuesto v<%= q.version %> <span class="badge b-<%= qs.color %>"><%= qs.label %></span></h3>
+      <div class="btn-row"><span class="price-total"><%= fmt.money(q.total_cents) %></span>
+      <% if (qdoc) { %><a class="btn btn-outline btn-sm" target="_blank" href="<%= base %>/documentos/<%= qdoc.id %>.pdf"><svg class="icon"><use href="#i-download"/></svg> PDF</a><% } %></div></div>
+    <div class="table-wrap"><table class="table responsive"><thead><tr><th>Tipo</th><th>Descripción</th><th class="num">Cant.</th><th class="num">Unitario</th><th class="num">Subtotal</th></tr></thead><tbody>
+      <% q.items.forEach(function (i) { %><tr><td data-label="Tipo"><%= cat.ITEM_TYPES[i.item_type] %></td><td class="primary" data-label="Descripción"><strong><%= i.description %></strong></td><td class="num" data-label="Cant."><%= Number(i.quantity) %></td><td class="num" data-label="Unitario"><%= fmt.money(i.unit_price_cents) %></td><td class="num" data-label="Subtotal"><%= fmt.money(i.line_total_cents) %></td></tr><% }) %>
+    </tbody></table></div>
+    <p class="xsmall muted" style="margin-top:.6rem">Creado <%= fmt.dateTime(q.created_at) %><%= q.sent_at ? ' · enviado ' + fmt.dateTime(q.sent_at) : '' %><%= q.decided_at ? ' · respondido ' + fmt.dateTime(q.decided_at) : '' %><%= Number(q.discount_cents) ? ' · descuento ' + fmt.money(q.discount_cents) : '' %><%= q.rejection_reason ? ' · motivo: ' + q.rejection_reason : '' %></p>
+  </div>
+  <% }) %>
+</section>
+
+<%# ───────────── RECEPCIÓN ───────────── %>
+<section class="tab-pane" id="recepcion">
+  <% if (can('reception.manage') && s === 'aceptado') { %>
+  <div class="card accent"><div class="card-head"><h2><svg class="icon"><use href="#i-truck"/></svg> Programar retiro a domicilio</h2><a class="btn btn-primary btn-sm" href="<%= base %>/recepcion">Registrar recepción en mostrador</a></div>
+    <form method="post" action="<%= base %>/retiro"><%- csrf %>
+      <div class="grid-2">
+        <div class="field"><label class="req">Fecha y hora</label><input type="datetime-local" name="scheduled_at" required></div>
+        <div class="field"><label class="req">Dirección</label><input type="text" name="address" value="<%= t.pickup_address || [c.address, c.city].filter(Boolean).join(', ') %>" required></div>
+        <div class="field"><label>Persona de contacto</label><input type="text" name="contact_name" value="<%= c.first_name %> <%= c.last_name %>"></div>
+        <div class="field"><label>Observaciones</label><input type="text" name="notes" value="<%= t.pickup_availability || '' %>"></div>
+      </div>
+      <button class="btn btn-dark" type="submit">Programar retiro</button>
+    </form></div>
+  <% } else if (can('reception.manage') && s === 'retiro_programado') { %>
+  <div class="next-action neutral"><span class="na-ico"><svg class="icon"><use href="#i-box"/></svg></span><div><h3>Retiro programado</h3><p>Al retirar el equipo, registrá la recepción con inventario y fotos.</p><a class="btn btn-primary btn-sm" href="<%= base %>/recepcion">Registrar recepción</a></div></div>
+  <% } %>
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-truck"/></svg> Movimientos del equipo</h2></div>
+    <% if (!d.deliveries.length) { %><div class="empty">Sin movimientos registrados.</div><% } else { %>
+    <div class="table-wrap"><table class="table responsive"><thead><tr><th>Tipo</th><th>Modalidad</th><th>Estado</th><th>Programado</th><th>Completado</th><th>Dirección / notas</th></tr></thead><tbody>
+    <% d.deliveries.forEach(function (m) { %><tr><td class="primary" data-label="Tipo"><strong><%= m.direction === 'ingreso' ? 'Ingreso' : 'Entrega' %></strong></td><td data-label="Modalidad"><%= m.modality === 'domicilio' ? 'Domicilio' : 'Mostrador' %></td><td data-label="Estado"><span class="badge b-<%= { programado: 'amber', completado: 'green', cancelado: 'dark' }[m.status] %>"><%= m.status %></span></td><td data-label="Programado"><%= fmt.dateTime(m.scheduled_at) %></td><td data-label="Completado"><%= fmt.dateTime(m.completed_at) %></td><td data-label="Detalle"><%= [m.address, m.notes].filter(Boolean).join(' · ') || '—' %></td></tr><% }) %>
+    </tbody></table></div><% } %>
+  </div>
+  <% const recComps = d.components.filter(function (x) { return x.stage === 'recepcion'; }); if (recComps.length) { %>
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-box"/></svg> Inventario de ingreso</h2></div>
+    <div class="table-wrap"><table class="table responsive"><thead><tr><th>Tipo</th><th>Categoría</th><th>Descripción</th><th>Serie</th><th>Estado</th></tr></thead><tbody>
+    <% recComps.forEach(function (x) { %><tr><td data-label="Tipo"><%= x.kind === 'accesorio' ? 'Accesorio' : 'Componente' %></td><td data-label="Categoría"><%= x.category %></td><td class="primary" data-label="Descripción"><strong><%= x.description %></strong></td><td data-label="Serie"><%= x.serial || '—' %></td><td data-label="Estado"><%= cat.CONDITIONS[x.condition] %></td></tr><% }) %>
+    </tbody></table></div>
+    <% if (eq.physical_checklist) { const pc = JSON.parse(eq.physical_checklist); %><h3 style="margin-top:1rem">Estado físico</h3><dl class="kv kv-3"><% Object.entries(pc).forEach(function (e) { %><div><dt><%= cat.PHYSICAL_CHECKS[e[0]] %></dt><dd><%= cat.PHYSICAL_STATES[e[1]] %></dd></div><% }) %></dl><% } %>
+    <% if (eq.physical_condition) { %><p style="margin-top:.6rem"><%= eq.physical_condition %></p><% } %>
+  </div><% } %>
+</section>
+
+<%# ───────────── TÉCNICO ───────────── %>
+<section class="tab-pane" id="tecnico">
+  <% if (can('technician.assign') && !['cerrado', 'cancelado', 'entregado'].includes(s)) { %>
+  <div class="card"><form method="post" action="<%= base %>/tecnico" class="filters" style="margin:0"><%- csrf %>
+    <label for="tsel" style="margin:0">Técnico asignado</label>
+    <select id="tsel" name="technician_id" required><option value="">Seleccionar…</option><% technicians.forEach(function (u) { %><option value="<%= u.id %>" <%= t.technician_id === u.id ? 'selected' : '' %>><%= u.full_name %></option><% }) %></select>
+    <button class="btn btn-dark" type="submit">Asignar</button></form></div>
+  <% } %>
+  <% if (s === 'recibido' && can('diagnosis.write')) { %>
+  <div class="card accent"><div class="card-head"><h2><svg class="icon"><use href="#i-search"/></svg> Diagnóstico</h2></div>
+    <% if (!receptionSigned) { %><div class="alert alert-warn"><svg class="icon"><use href="#i-lock"/></svg><div>El acta de recepción todavía no está firmada por el cliente. El diagnóstico se habilita al registrarse la firma.</div></div><% } %>
+    <form method="post" action="<%= base %>/diagnostico/iniciar"><%- csrf %><button class="btn btn-primary" type="submit" <%= receptionSigned ? '' : 'disabled' %>>Iniciar diagnóstico</button></form></div>
+  <% } %>
+
+  <% if (can('diagnosis.write') && role === 'tecnico' && ['en_diagnostico', 'en_reparacion'].includes(s)) { %>
+  <details class="panel" <%= s === 'en_diagnostico' && !d.diagnoses.length ? 'open' : '' %>><summary><svg class="icon"><use href="#i-search"/></svg> Registrar diagnóstico</summary><div class="panel-body">
+    <form method="post" action="<%= base %>/diagnostico" enctype="multipart/form-data"><%- csrf %>
+      <div class="field"><label class="req">Diagnóstico / hallazgos</label><textarea name="findings" required minlength="10"></textarea></div>
+      <div class="grid-2"><div class="field"><label>Problemas encontrados</label><textarea name="problems_found" style="min-height:80px"></textarea></div><div class="field"><label>Recomendación</label><textarea name="recommendation" style="min-height:80px"></textarea></div></div>
+      <div class="field"><label>Pruebas realizadas / resultados</label><input type="text" name="test_results" maxlength="500" placeholder="Ej.: CPU 94 °C en carga, HWiNFO; memtest OK"></div>
+      <div data-rows><label>Componentes verificados</label>
+        <div class="rows"><%- include('_inv-row', { it: {}, i: 0, name: 'components', cats: cat.COMPONENT_CATEGORIES }) %></div>
+        <template><%- include('_inv-row', { it: {}, i: '__i__', name: 'components', cats: cat.COMPONENT_CATEGORIES }) %></template>
+        <button type="button" class="btn btn-outline btn-sm" data-add-row style="margin:.6rem 0 1rem"><svg class="icon"><use href="#i-plus"/></svg> Agregar componente</button></div>
+      <%- include('../partials/dropzone', { label: 'Fotos del diagnóstico' }) %>
+      <button class="btn btn-primary" type="submit">Guardar diagnóstico</button>
+    </form></div></details>
+  <% } %>
+
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-search"/></svg> Diagnósticos</h2></div>
+    <% if (!d.diagnoses.length) { %><div class="empty">Sin diagnóstico registrado.</div><% } %>
+    <% d.diagnoses.forEach(function (g) { %><div class="stack" style="border-left:3px solid var(--red);padding-left:.9rem;margin-bottom:1rem">
+      <div class="xsmall muted"><%= fmt.dateTime(g.created_at) %> · <%= d.userMap[g.technician_id] ? d.userMap[g.technician_id].full_name : '' %></div>
+      <p style="white-space:pre-line;margin:0"><%= g.findings %></p>
+      <% if (g.problems_found) { %><p class="small" style="margin:0"><strong>Problemas:</strong> <%= g.problems_found %></p><% } %>
+      <% if (g.recommendation) { %><p class="small" style="margin:0"><strong>Recomendación:</strong> <%= g.recommendation %></p><% } %>
+      <% if (g.test_results) { %><p class="small" style="margin:0"><strong>Pruebas:</strong> <%= g.test_results %></p><% } %>
+    </div><% }) %>
+    <% const dComps = d.components.filter(function (x) { return x.stage === 'diagnostico'; }); if (dComps.length) { %>
+    <div class="table-wrap"><table class="table responsive"><thead><tr><th>Componente</th><th>Descripción</th><th>Serie</th><th>Estado</th></tr></thead><tbody><% dComps.forEach(function (x) { %><tr><td data-label="Categoría"><%= x.category %></td><td class="primary" data-label="Descripción"><%= x.description %></td><td data-label="Serie"><%= x.serial || '—' %></td><td data-label="Estado"><%= cat.CONDITIONS[x.condition] %></td></tr><% }) %></tbody></table></div><% } %>
+  </div>
+
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-clipboard"/></svg> Orden de trabajo</h2><% if (d.workOrder) { %><span class="badge b-<%= { abierta: 'amber', en_curso: 'violet', completada: 'green' }[d.workOrder.status] %>"><%= d.workOrder.number %> · <%= d.workOrder.status.replace('_', ' ') %></span><% } %></div>
+    <% if (d.workOrder) { const scope = JSON.parse(d.workOrder.authorized_scope); %>
+      <p class="small muted">Técnico: <%= d.userMap[d.workOrder.technician_id] ? d.userMap[d.workOrder.technician_id].full_name : '—' %> · emitida <%= fmt.dateTime(d.workOrder.created_at) %> · tiempo registrado <%= fmt.minutesLabel(d.totalMinutes) %></p>
+      <% if (d.workOrder.instructions) { %><p style="white-space:pre-line"><%= d.workOrder.instructions %></p><% } %>
+      <h3>Alcance autorizado</h3><ul><% scope.forEach(function (x) { %><li><strong><%= x.description %></strong> <span class="muted small">(<%= x.origin %>)</span></li><% }) %></ul>
+    <% } else if (can('workorder.create') && s === 'en_diagnostico') { %>
+      <% if (!d.diagnoses.length) { %><div class="alert alert-warn"><svg class="icon"><use href="#i-info"/></svg><div>El técnico debe registrar el diagnóstico antes de emitir la OT.</div></div><% } %>
+      <form method="post" action="<%= base %>/orden-trabajo"><%- csrf %>
+        <div class="field"><label>Técnico</label><select name="technician_id"><% technicians.forEach(function (u) { %><option value="<%= u.id %>" <%= t.technician_id === u.id ? 'selected' : '' %>><%= u.full_name %></option><% }) %></select></div>
+        <div class="field"><label>Instrucciones</label><textarea name="instructions" style="min-height:80px" placeholder="Indicaciones para el técnico"></textarea></div>
+        <p class="small muted">El alcance se toma del presupuesto aceptado<%= d.acceptedQuote ? ' (v' + d.acceptedQuote.version + ', ' + fmt.money(d.acceptedQuote.total_cents) + ')' : '' %> y los adicionales autorizados.</p>
+        <button class="btn btn-primary" type="submit" <%= d.diagnoses.length ? '' : 'disabled' %>>Emitir orden de trabajo</button>
+      </form>
+    <% } else { %><div class="empty">La orden de trabajo se emite después del diagnóstico.</div><% } %>
+  </div>
+
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-wrench"/></svg> Tareas realizadas</h2><span class="badge plain b-slate"><%= fmt.minutesLabel(d.totalMinutes) %></span></div>
+    <% if (can('work.write') && s === 'en_reparacion') { %>
+    <details class="panel" <%= !d.tasks.length ? 'open' : '' %>><summary><svg class="icon"><use href="#i-plus"/></svg> Registrar tarea y tiempo</summary><div class="panel-body">
+      <form method="post" action="<%= base %>/tareas" enctype="multipart/form-data"><%- csrf %>
+        <div class="field"><label class="req">Tarea realizada</label><input type="text" name="description" required maxlength="300"></div>
+        <div class="grid-2"><div class="field"><label class="req">Minutos trabajados</label><input type="number" name="minutes" min="1" max="1440" required></div><div class="field"><label>Fecha y hora</label><input type="datetime-local" name="performed_at"></div></div>
+        <div class="field"><label>Notas</label><input type="text" name="notes" maxlength="1000"></div>
+        <%- include('../partials/dropzone', { label: 'Fotos del trabajo' }) %>
+        <button class="btn btn-primary" type="submit">Registrar tarea</button>
+      </form></div></details>
+    <% } %>
+    <% if (!d.tasks.length) { %><div class="empty">Sin tareas registradas.</div><% } else { %>
+    <div class="table-wrap"><table class="table responsive"><thead><tr><th>Fecha</th><th>Tarea</th><th>Técnico</th><th class="num">Tiempo</th></tr></thead><tbody>
+    <% d.tasks.forEach(function (x) { %><tr><td data-label="Fecha"><%= fmt.dateTime(x.performed_at) %></td><td class="primary" data-label="Tarea"><strong><%= x.description %></strong><% if (x.notes) { %><div class="xsmall muted"><%= x.notes %></div><% } %></td><td data-label="Técnico"><%= d.userMap[x.technician_id] ? d.userMap[x.technician_id].full_name : '' %></td><td class="num" data-label="Tiempo"><%= fmt.minutesLabel(x.minutes) %></td></tr><% }) %>
+    </tbody></table></div><% } %>
+  </div>
+
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-chip"/></svg> Repuestos utilizados</h2></div>
+    <% if (can('work.write') && ['en_reparacion', 'en_diagnostico', 'esperando_autorizacion'].includes(s)) { %>
+    <form method="post" action="<%= base %>/repuestos" class="grid-4" style="align-items:end;margin-bottom:1rem"><%- csrf %>
+      <div class="field"><label class="req">Repuesto / insumo</label><input type="text" name="description" required></div>
+      <div class="field"><label>Cantidad</label><input type="text" name="quantity" value="1" inputmode="decimal"></div>
+      <div class="field"><label>N.º de serie</label><input type="text" name="serial"></div>
+      <div class="field"><label>Origen</label><select name="origin"><option value="stock">Stock</option><option value="compra">Compra</option><option value="cliente">Provisto por el cliente</option></select></div>
+      <div class="field"><button class="btn btn-dark btn-block" type="submit">Agregar</button></div>
+    </form><% } %>
+    <% if (!d.parts.length) { %><div class="empty">Sin repuestos registrados.</div><% } else { %>
+    <div class="table-wrap"><table class="table responsive"><thead><tr><th>Repuesto</th><th class="num">Cant.</th><th>Serie</th><th>Origen</th></tr></thead><tbody>
+    <% d.parts.forEach(function (x) { %><tr><td class="primary" data-label="Repuesto"><strong><%= x.description %></strong></td><td class="num" data-label="Cant."><%= Number(x.quantity) %></td><td data-label="Serie"><%= x.serial || '—' %></td><td data-label="Origen"><%= x.origin %></td></tr><% }) %>
+    </tbody></table></div><% } %>
+  </div>
+
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-alert"/></svg> Trabajos adicionales</h2></div>
+    <% if (can('additional.request') && ['en_diagnostico', 'en_reparacion'].includes(s)) { %>
+    <details class="panel"><summary><svg class="icon"><use href="#i-plus"/></svg> Solicitar autorización al cliente</summary><div class="panel-body">
+      <form method="post" action="<%= base %>/adicionales"><%- csrf %>
+        <div class="field"><label class="req">Trabajo propuesto y motivo</label><textarea name="description" required minlength="10"></textarea></div>
+        <div class="field"><label class="req">Importe adicional $</label><input type="text" name="amount" inputmode="decimal" required></div>
+        <button class="btn btn-primary" type="submit">Enviar solicitud de autorización</button>
+      </form></div></details><% } %>
+    <% const adds = d.authorizations.filter(function (a) { return a.type === 'trabajo_adicional'; }); if (!adds.length) { %><div class="empty">Sin trabajos adicionales.</div><% } %>
+    <% adds.forEach(function (a) { const as = cat.AUTH_STATUSES[a.status]; %>
+      <div class="doc-item" style="margin-bottom:.5rem;flex-wrap:wrap"><span class="doc-ico"><svg class="icon"><use href="#i-alert"/></svg></span>
+        <div class="doc-body"><div class="doc-title"><%= a.description %></div><div class="doc-meta"><%= fmt.money(a.amount_cents) %> · solicitado <%= fmt.dateTime(a.created_at) %><%= a.decided_at ? ' · respondido por ' + a.decided_by_name + ' el ' + fmt.dateTime(a.decided_at) : '' %></div></div>
+        <span class="badge b-<%= as.color %>"><%= as.label %></span>
+        <% if (a.status === 'pendiente' && can('signature.presential')) { %>
+        <details class="panel" style="width:100%;margin:.6rem 0 0"><summary>Registrar respuesta presencial</summary><div class="panel-body">
+          <form method="post" action="<%= base %>/adicionales/<%= a.id %>/decidir"><%- csrf %>
+            <%- include('../partials/signer', { declaration: 'Respuesta del cliente a la autorización de trabajo adicional por ' + fmt.money(a.amount_cents) + '.', drawing: false, idPrefix: 'pa' + a.id }) %>
+            <div class="btn-row"><button class="btn btn-success" name="decision" value="aprobar" type="submit">Autoriza</button><button class="btn btn-danger-outline" name="decision" value="rechazar" type="submit">No autoriza</button></div>
+          </form></div></details><% } %>
+      </div>
+    <% }) %>
+  </div>
+
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-shield"/></svg> Control de calidad</h2></div>
+    <% if (can('qc.write') && ['en_reparacion', 'control_calidad'].includes(s) && !(s === 'control_calidad' && lastQc && lastQc.result === 'aprobado')) { %>
+    <form method="post" action="<%= base %>/calidad" enctype="multipart/form-data"><%- csrf %>
+      <div class="grid-2" style="margin-bottom:.6rem"><% Object.entries(cat.QC_CHECKS).forEach(function (e) { %><label class="check field" style="margin-bottom:.5rem"><input type="checkbox" name="checks[<%= e[0] %>]" value="1"> <span><%= e[1] %></span></label><% }) %></div>
+      <div class="grid-3"><div class="field"><label>Temp. máx. CPU</label><input type="text" name="max_cpu_temp" placeholder="Ej.: 72 °C"></div><div class="field"><label>Temp. máx. GPU</label><input type="text" name="max_gpu_temp" placeholder="Ej.: 68 °C"></div><div class="field"><label>Prueba de estrés (min)</label><input type="text" name="stress_minutes" placeholder="30"></div></div>
+      <div class="field"><label>Observaciones</label><textarea name="notes" style="min-height:70px"></textarea></div>
+      <%- include('../partials/dropzone', { label: 'Capturas / fotos de las pruebas' }) %>
+      <div class="btn-row"><button class="btn btn-success" type="submit" name="result" value="aprobado"><svg class="icon"><use href="#i-check"/></svg> Aprobar control</button><button class="btn btn-danger-outline" type="submit" name="result" value="rechazado">No aprobado: volver a reparación</button></div>
+    </form><% } %>
+    <% if (can('work.finish') && s === 'control_calidad' && lastQc && lastQc.result === 'aprobado') { %>
+    <form method="post" action="<%= base %>/finalizar" data-confirm="Se emitirá el informe técnico y el equipo quedará listo para entregar. ¿Continuar?"><%- csrf %><button class="btn btn-primary btn-lg" type="submit"><svg class="icon"><use href="#i-check"/></svg> Marcar trabajo como terminado</button></form><% } %>
+    <% if (!d.qcs.length) { %><div class="empty" style="margin-top:.6rem">Sin controles registrados.</div><% } %>
+    <% d.qcs.forEach(function (q) { const ch = JSON.parse(q.checklist_json); %>
+      <div class="doc-item" style="margin-top:.6rem"><span class="doc-ico"><svg class="icon"><use href="#i-shield"/></svg></span><div class="doc-body"><div class="doc-title"><span class="badge b-<%= q.result === 'aprobado' ? 'green' : 'red' %>"><%= q.result %></span> <%= Object.values(ch).filter(Boolean).length %>/<%= Object.keys(ch).length %> verificaciones</div>
+      <div class="doc-meta"><%= fmt.dateTime(q.created_at) %> · CPU <%= q.max_cpu_temp || '—' %> · GPU <%= q.max_gpu_temp || '—' %> · estrés <%= q.stress_minutes || '—' %> min<%= q.notes ? ' · ' + q.notes : '' %></div></div></div>
+    <% }) %>
+  </div>
+</section>
+
+<%# ───────────── PAGOS ───────────── %>
+<section class="tab-pane" id="pagos">
+  <div class="stats">
+    <div class="stat"><p class="label">Presupuesto aceptado</p><div class="value"><%= fmt.money(d.acceptedQuote ? d.acceptedQuote.total_cents : 0) %></div></div>
+    <div class="stat"><p class="label">Total autorizado</p><div class="value"><%= fmt.money(d.balance.due) %></div><div class="sub">incluye adicionales</div></div>
+    <div class="stat"><p class="label">Pagado</p><div class="value"><%= fmt.money(d.balance.paid) %></div></div>
+    <div class="stat hl"><p class="label">Saldo</p><div class="value"><%= fmt.money(d.balance.balance) %></div></div>
+  </div>
+  <% if (can('payment.manage') && d.balance.balance > 0 && !['cerrado', 'cancelado'].includes(s)) { %>
+  <div class="card accent"><div class="card-head"><h2><svg class="icon"><use href="#i-cash"/></svg> Registrar pago</h2></div>
+    <form method="post" action="<%= base %>/pagos" class="grid-4" style="align-items:end"><%- csrf %>
+      <div class="field"><label class="req">Importe $</label><input type="text" name="amount" inputmode="decimal" required value="<%= (d.balance.balance / 100).toFixed(2).replace('.', ',') %>"></div>
+      <div class="field"><label class="req">Medio</label><select name="method"><% Object.entries(cat.PAYMENT_METHODS).forEach(function (e) { %><option value="<%= e[0] %>"><%= e[1] %></option><% }) %></select></div>
+      <div class="field"><label>Referencia / comprobante</label><input type="text" name="reference" maxlength="120"></div>
+      <div class="field"><label>Fecha</label><input type="datetime-local" name="paid_at"></div>
+      <div class="field span-2"><label>Notas</label><input type="text" name="notes"></div>
+      <div class="field"><button class="btn btn-primary btn-block" type="submit">Registrar pago</button></div>
+    </form></div><% } %>
+  <div class="card"><div class="card-head"><h2>Pagos registrados</h2></div>
+    <% if (!d.payments.length) { %><div class="empty">Sin pagos.</div><% } else { %>
+    <div class="table-wrap"><table class="table responsive"><thead><tr><th>Fecha</th><th>Medio</th><th>Referencia</th><th>Recibió</th><th>Estado</th><th class="num">Importe</th><th></th></tr></thead><tbody>
+    <% d.payments.forEach(function (p) { %><tr><td data-label="Fecha"><%= fmt.dateTime(p.paid_at) %></td><td data-label="Medio"><%= cat.PAYMENT_METHODS[p.method] %></td><td data-label="Referencia"><%= p.reference || '—' %></td><td data-label="Recibió"><%= d.userMap[p.received_by_user_id] ? d.userMap[p.received_by_user_id].full_name : '' %></td>
+      <td data-label="Estado"><span class="badge b-<%= p.status === 'registrado' ? 'green' : 'dark' %>"><%= p.status %></span><% if (p.void_reason) { %><div class="xsmall muted"><%= p.void_reason %></div><% } %></td><td class="num primary" data-label="Importe"><strong><%= fmt.money(p.amount_cents) %></strong></td>
+      <td><% if (can('payment.manage') && p.status === 'registrado' && !['cerrado', 'entregado'].includes(s)) { %><form method="post" action="<%= base %>/pagos/<%= p.id %>/anular" data-confirm="¿Anular este pago?" class="btn-row"><%- csrf %><input type="text" name="reason" placeholder="Motivo" required minlength="5" style="min-height:36px;width:140px"><button class="btn btn-danger-outline btn-sm" type="submit">Anular</button></form><% } %></td></tr><% }) %>
+    </tbody></table></div><% } %>
+  </div>
+</section>
+
+<%# ───────────── ENTREGA ───────────── %>
+<section class="tab-pane" id="entrega">
+  <% if (can('delivery.manage') && s === 'listo_entrega') { %>
+  <div class="card accent"><div class="card-head"><h2><svg class="icon"><use href="#i-truck"/></svg> <%= pendingReturnDoc ? 'Re-emitir acta de devolución' : 'Preparar entrega y acta de devolución' %></h2></div>
+    <% if (pendingReturnDoc) { %><p class="small muted">Ya existe el acta <%= pendingReturnDoc.code %> pendiente de firma. Emitir otra la reemplaza.</p><% } %>
+    <form method="post" action="<%= base %>/devolucion"><%- csrf %>
+      <div class="grid-3">
+        <div class="field"><label class="req">Modalidad</label><select name="modality"><option value="mostrador">Retiro en mostrador</option><option value="domicilio">Entrega a domicilio</option></select></div>
+        <div class="field"><label>Fecha y hora de entrega</label><input type="datetime-local" name="scheduled_at"></div>
+        <div class="field"><label>Dirección (si es a domicilio)</label><input type="text" name="address" value="<%= [c.address, c.city].filter(Boolean).join(', ') %>"></div>
+      </div>
+      <div class="field"><label>Observaciones para el acta</label><textarea name="notes" style="min-height:70px"></textarea></div>
+      <% if (d.balance.balance > 0) { %>
+      <div class="alert alert-warn"><svg class="icon"><use href="#i-alert"/></svg><div>Saldo pendiente: <strong><%= fmt.money(d.balance.balance) %></strong>. Registrá el pago o autorizá la entrega con saldo.</div></div>
+      <label class="check field"><input type="checkbox" name="allow_pending_balance" data-toggle="#pend"> <span>Autorizar entrega con saldo pendiente</span></label>
+      <div id="pend" class="field"><label>Motivo</label><input type="text" name="pending_reason" maxlength="500"></div><% } %>
+      <button class="btn btn-primary" type="submit">Emitir acta de devolución</button>
+    </form></div><% } %>
+  <% if (can('ticket.close') && s === 'entregado') { %>
+  <div class="card accent"><div class="card-head"><h2><svg class="icon"><use href="#i-check"/></svg> Cierre del ticket</h2></div>
+    <form method="post" action="<%= base %>/cerrar" data-confirm="¿Cerrar definitivamente el ticket?"><%- csrf %>
+      <div class="field"><label>Mensaje final (visible para el cliente)</label><input type="text" name="notes" placeholder="Ticket cerrado. ¡Gracias por elegirnos!"></div>
+      <button class="btn btn-dark" type="submit">Cerrar ticket</button></form></div><% } %>
+  <div class="card"><div class="card-head"><h2>Estado de la entrega</h2></div>
+    <dl class="kv kv-3"><div><dt>Estado</dt><dd><%- include('../partials/status', { status: s }) %></dd></div>
+      <div><dt>Acta de devolución</dt><dd><%= (d.documents.find(function (x) { return x.type === 'acta_devolucion' && x.status !== 'anulado'; }) || {}).code || '—' %></dd></div>
+      <div><dt>Cerrado</dt><dd><%= fmt.dateTime(t.closed_at) %></dd></div></dl></div>
+</section>
+
+<%# ───────────── DOCUMENTOS ───────────── %>
+<section class="tab-pane" id="documentos">
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-file"/></svg> Documentos del ticket</h2></div>
+  <% if (!d.documents.length) { %><div class="empty">Todavía no se emitieron documentos.</div><% } else { %>
+  <ul class="doc-list"><% d.documents.forEach(function (doc) { const sig = doc.signatures[0]; %>
+    <li class="doc-item <%= doc.status === 'anulado' ? 'void' : '' %>" style="flex-wrap:wrap"><span class="doc-ico"><svg class="icon"><use href="#i-file"/></svg></span>
+      <div class="doc-body"><div class="doc-title"><%= cat.DOC_TYPES[doc.type].label %> <span class="badge b-<%= { emitido: 'slate', pendiente_firma: 'amber', firmado: 'green', anulado: 'dark' }[doc.status] %>"><%= { emitido: 'Emitido', pendiente_firma: 'Pendiente de firma', firmado: 'Firmado', anulado: 'Anulado' }[doc.status] %></span></div>
+        <div class="doc-meta mono"><%= doc.code %> · <%= fmt.dateTime(doc.created_at) %> · SHA-256 <%= doc.content_hash.slice(0, 12) %>…</div>
+        <% if (sig) { %><div class="doc-meta">Firmado por <strong><%= sig.signer_name %></strong> (DNI <%= sig.signer_doc %>) · <%= sig.decision %> · <%= fmt.dateTime(sig.signed_at) %> · <%= sig.channel %> · IP <%= sig.ip %></div><% } %></div>
+      <div class="btn-row"><a class="btn btn-outline btn-sm" target="_blank" href="<%= base %>/documentos/<%= doc.id %>.pdf"><svg class="icon"><use href="#i-download"/></svg> PDF</a>
+      <% if (doc.status === 'pendiente_firma' && ['acta_recepcion', 'acta_devolucion'].includes(doc.type) && can('signature.presential')) { %><a class="btn btn-primary btn-sm" href="<%= base %>/firmar/<%= doc.id %>"><svg class="icon"><use href="#i-pen"/></svg> Firma presencial</a><% } %></div>
+    </li><% }) %></ul><% } %>
+  </div>
+</section>
+
+<%# ───────────── ARCHIVOS ───────────── %>
+<section class="tab-pane" id="archivos">
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-camera"/></svg> Fotografías y archivos</h2></div>
+    <%- include('../partials/files', { files: d.attachments, baseUrl: base + '/archivos' }) %>
+    <% if (can('files.upload') && !['cerrado', 'cancelado'].includes(s)) { %>
+    <form method="post" action="<%= base %>/archivos" enctype="multipart/form-data" style="margin-top:1.2rem"><%- csrf %>
+      <div class="grid-3"><div class="field"><label>Etapa</label><select name="category"><% [['documento', 'Documento'], ['solicitud', 'Solicitud'], ['recepcion', 'Recepción'], ['diagnostico', 'Diagnóstico'], ['reparacion', 'Reparación'], ['calidad', 'Control de calidad'], ['devolucion', 'Entrega']].forEach(function (x) { %><option value="<%= x[0] %>" <%= (role === 'tecnico' && x[0] === 'reparacion') ? 'selected' : '' %>><%= x[1] %></option><% }) %></select></div>
+        <div class="field"><label>Descripción</label><input type="text" name="caption" maxlength="200"></div>
+        <div class="field"><label>&nbsp;</label><label class="check"><input type="checkbox" name="visible_to_client" checked> <span>Visible para el cliente</span></label></div></div>
+      <%- include('../partials/dropzone', { label: 'Archivos' }) %>
+      <button class="btn btn-dark" type="submit"><svg class="icon"><use href="#i-upload"/></svg> Subir</button>
+    </form><% } %>
+  </div>
+</section>
+
+<%# ───────────── HISTORIAL ───────────── %>
+<section class="tab-pane" id="historial">
+  <div class="cols"><div>
+    <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-history"/></svg> Línea de tiempo completa</h2></div>
+      <%- include('../partials/timeline', { history: d.history, forClient: false }) %></div>
+  </div><div>
+    <div class="card"><h3>Agregar observación</h3>
+      <form method="post" action="<%= base %>/observaciones"><%- csrf %>
+        <div class="field"><textarea name="notes" required minlength="3" style="min-height:80px"></textarea></div>
+        <label class="check field"><input type="checkbox" name="visible"> <span>Visible para el cliente</span></label>
+        <button class="btn btn-dark btn-block" type="submit">Agregar</button></form></div>
+    <% if (can('status.manual') && manualTargets.length) { %>
+    <div class="card"><h3>Actualizar estado</h3><p class="small muted">Solo transiciones permitidas. Las demás se producen con cada acción del circuito.</p>
+      <form method="post" action="<%= base %>/estado"><%- csrf %>
+        <div class="field"><select name="to_status" required><% manualTargets.forEach(function (x) { %><option value="<%= x %>"><%= cat.STATUSES[x].label %></option><% }) %></select></div>
+        <div class="field"><input type="text" name="notes" required minlength="5" placeholder="Motivo"></div>
+        <label class="check field"><input type="checkbox" name="visible" checked> <span>Visible para el cliente</span></label>
+        <button class="btn btn-outline btn-block" type="submit" data-confirm="¿Confirmás el cambio de estado?">Cambiar estado</button></form></div><% } %>
+    <% if (can('access.regenerate') && !['cerrado', 'cancelado'].includes(s)) { %>
+    <div class="card"><h3>Código de acceso del cliente</h3><p class="small muted">Generá uno nuevo si el cliente lo perdió (validá antes su identidad). El anterior deja de funcionar.</p>
+      <form method="post" action="<%= base %>/codigo" data-confirm="¿Generar un nuevo código? El actual quedará invalidado."><%- csrf %><button class="btn btn-outline btn-block" type="submit"><svg class="icon"><use href="#i-lock"/></svg> Regenerar código</button></form></div><% } %>
+  </div></div>
+</section>
+
+<% if (can('followup.write')) { %>
+<section class="tab-pane" id="comercial">
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-chat"/></svg> Seguimiento comercial</h2></div>
+    <form method="post" action="<%= base %>/seguimientos" class="grid-3" style="align-items:end"><%- csrf %>
+      <div class="field"><label>Canal</label><select name="contact_channel"><% Object.entries(cat.CONTACT_CHANNELS).forEach(function (e) { %><option value="<%= e[0] %>"><%= e[1] %></option><% }) %></select></div>
+      <div class="field"><label>Próximo contacto</label><input type="datetime-local" name="next_contact_at"></div>
+      <div class="field span-2"><label class="req">Detalle</label><input type="text" name="notes" required></div>
+      <div class="field"><button class="btn btn-dark btn-block" type="submit">Registrar</button></div>
+    </form>
+    <% if (!followups.length) { %><div class="empty">Sin seguimientos.</div><% } %>
+    <% followups.forEach(function (f) { %><div class="doc-item" style="margin-top:.5rem"><span class="doc-ico"><svg class="icon"><use href="#i-chat"/></svg></span><div class="doc-body"><div class="doc-title"><%= f.notes %></div><div class="doc-meta"><%= cat.CONTACT_CHANNELS[f.contact_channel] %> · <%= f.full_name %> · <%= fmt.dateTime(f.created_at) %><%= f.next_contact_at ? ' · próximo: ' + fmt.dateTime(f.next_contact_at) : '' %></div></div></div><% }) %>
+  </div>
+</section>
+<% } %>

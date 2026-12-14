@@ -1,0 +1,5 @@
+<div class="page-title"><div><h1>Pagos</h1><p>Total registrado (sin anulados): <strong><%= fmt.money(total) %></strong></p></div></div>
+<% if (!list.length) { %><div class="empty">No hay pagos registrados.</div><% } else { %>
+<div class="table-wrap"><table class="table responsive"><thead><tr><th>Fecha</th><th>Ticket</th><th>Cliente</th><th>Medio</th><th>Referencia</th><th>Recibió</th><th>Estado</th><th class="num">Importe</th></tr></thead><tbody>
+<% list.forEach(function (p) { %><tr><td data-label="Fecha"><%= fmt.dateTime(p.paid_at) %></td><td class="mono" data-label="Ticket"><a href="/panel/tickets/<%= p.ticket_id %>#pagos"><%= p.number %></a></td><td data-label="Cliente"><%= p.first_name %> <%= p.last_name %></td><td data-label="Medio"><%= cat.PAYMENT_METHODS[p.method] %></td><td data-label="Referencia"><%= p.reference || '—' %></td><td data-label="Recibió"><%= p.received_by || '' %></td><td data-label="Estado"><span class="badge b-<%= p.status === 'registrado' ? 'green' : 'dark' %>"><%= p.status %></span></td><td class="num primary" data-label="Importe"><strong><%= fmt.money(p.amount_cents) %></strong></td></tr><% }) %>
+</tbody></table></div><% } %>

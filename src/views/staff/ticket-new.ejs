@@ -1,0 +1,48 @@
+<% const o = old || {}; const oc = o.client || {}; const oe = o.equipment || {}; %>
+<div class="page-title"><div><h1>Nueva solicitud de servicio</h1><p>Se generará el ticket y el código de acceso para el cliente.</p></div></div>
+<form method="post" action="/panel/tickets" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="cols"><div>
+  <div class="card">
+    <div class="card-head"><h2><svg class="icon"><use href="#i-user"/></svg> Cliente</h2></div>
+    <div class="choice-grid" style="grid-template-columns:1fr 1fr;margin-bottom:1rem">
+      <label class="choice"><input type="radio" name="client_mode" value="existente" data-toggle="#cli-exist" data-when="existente" <%= (o.client_mode || (preClient ? 'existente' : 'nuevo')) === 'existente' ? 'checked' : '' %>><span>Cliente existente</span></label>
+      <label class="choice"><input type="radio" name="client_mode" value="nuevo" data-toggle="#cli-new" data-when="nuevo" <%= (o.client_mode || (preClient ? 'existente' : 'nuevo')) === 'nuevo' ? 'checked' : '' %>><span>Cliente nuevo</span></label>
+    </div>
+    <div id="cli-exist" class="field"><label for="cid">Seleccionar cliente</label>
+      <select id="cid" name="client_id"><option value="">—</option><% clientList.forEach(function (c) { %><option value="<%= c.id %>" <%= Number(o.client_id || preClient) === c.id ? 'selected' : '' %>><%= c.last_name %>, <%= c.first_name %><%= c.doc_number ? ' · ' + c.doc_number : '' %><%= c.is_demo ? ' [DEMO]' : '' %></option><% }) %></select>
+      <div class="hint"><%= user.role === 'comercial' ? 'Solo aparecen los clientes que captaste.' : '' %> <a href="/panel/clientes/nuevo">Registrar cliente aparte</a></div></div>
+    <div id="cli-new" class="grid-2">
+      <div class="field"><label class="req">Nombre</label><input type="text" name="client[first_name]" value="<%= oc.first_name || '' %>"></div>
+      <div class="field"><label class="req">Apellido</label><input type="text" name="client[last_name]" value="<%= oc.last_name || '' %>"></div>
+      <div class="field"><label class="req">Teléfono</label><input type="tel" name="client[phone]" value="<%= oc.phone || '' %>"></div>
+      <div class="field"><label>Email</label><input type="email" name="client[email]" value="<%= oc.email || '' %>"></div>
+      <div class="field"><label>DNI / CUIT</label><input type="text" name="client[doc_number]" value="<%= oc.doc_number || '' %>"></div>
+      <div class="field"><label>Localidad</label><input type="text" name="client[city]" value="<%= oc.city || '' %>"></div>
+      <div class="field span-2"><label>Domicilio</label><input type="text" name="client[address]" value="<%= oc.address || '' %>"></div>
+    </div>
+    <% if (sellers.length) { %><div class="field"><label>Vendedor que captó al cliente</label><select name="seller_id"><option value="">Sin vendedor (administración)</option><% sellers.forEach(function (s) { %><option value="<%= s.id %>" <%= Number(o.seller_id) === s.id ? 'selected' : '' %>><%= s.full_name %></option><% }) %></select></div><% } %>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2><svg class="icon"><use href="#i-tower"/></svg> Equipo y servicio</h2></div>
+    <div class="grid-2">
+      <div class="field"><label class="req">Servicio</label><select name="service_type" required><% Object.entries(cat.SERVICES).forEach(function (e) { %><option value="<%= e[0] %>" <%= o.service_type === e[0] ? 'selected' : '' %>><%= e[1].label %></option><% }) %></select></div>
+      <div class="field"><label class="req">Tipo de equipo</label><select name="equipment[type]" required><% Object.entries(cat.EQUIPMENT_TYPES).forEach(function (e) { %><option value="<%= e[0] %>" <%= oe.type === e[0] ? 'selected' : '' %>><%= e[1] %></option><% }) %></select></div>
+    </div>
+    <div class="field"><label class="req">Problema / requerimiento</label><textarea name="problem_description" required minlength="10"><%= o.problem_description || '' %></textarea></div>
+    <div class="grid-3">
+      <% [['brand','Marca'],['model','Modelo'],['serial_number','N.º de serie'],['cpu','Procesador'],['gpu','Placa de video'],['ram','RAM'],['storage','Almacenamiento'],['motherboard','Placa madre'],['psu','Fuente'],['case_desc','Gabinete'],['operating_system','Sistema operativo']].forEach(function (f) { %>
+      <div class="field"><label><%= f[1] %></label><input type="text" name="equipment[<%= f[0] %>]" value="<%= oe[f[0]] || '' %>"></div><% }) %>
+    </div>
+    <div class="field"><label>Otros datos</label><textarea name="equipment[other_specs]" style="min-height:70px"><%= oe.other_specs || '' %></textarea></div>
+  </div>
+  </div><div>
+  <div class="card">
+    <div class="card-head"><h3><svg class="icon"><use href="#i-truck"/></svg> Logística</h3></div>
+    <label class="check field"><input type="checkbox" name="pickup_requested" data-toggle="#pk" <%= o.pickup_requested ? 'checked' : '' %>> <span>Solicita retiro a domicilio</span></label>
+    <div id="pk"><div class="field"><label>Dirección de retiro</label><input type="text" name="pickup_address" value="<%= o.pickup_address || '' %>"></div><div class="field"><label>Disponibilidad</label><input type="text" name="pickup_availability" value="<%= o.pickup_availability || '' %>"></div></div>
+  </div>
+  <div class="card"><%- include('../partials/dropzone', { label: 'Fotos e informes' }) %>
+    <button class="btn btn-primary btn-lg btn-block" type="submit"><svg class="icon"><use href="#i-ticket"/></svg> Crear ticket</button></div>
+  </div></div>
+</form>

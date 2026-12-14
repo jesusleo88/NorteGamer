@@ -1,0 +1,19 @@
+<% function q(list, empty) { if (!list.length) { %><div class="empty"><%= empty %></div><% return; } %><div class="queue"><% list.forEach(function (t) { %>
+  <a class="queue-item" href="/panel/tickets/<%= t.id %>#tecnico"><span class="q-ico"><svg class="icon"><use href="#i-<%= t.eq_type === 'notebook' ? 'laptop' : 'tower' %>"/></svg></span>
+  <div class="q-body"><div class="q-title"><span class="mono"><%= t.number %></span><%- include('../partials/status', { status: t.status }) %><% if (t.status === 'recibido' && !signedSet.has(t.id)) { %><span class="badge plain b-amber">Acta sin firmar</span><% } %></div>
+  <div class="q-sub"><%= cat.EQUIPMENT_TYPES[t.eq_type] %> <%= [t.eq_brand, t.eq_model].filter(Boolean).join(' ') %> · <%= cat.SERVICES[t.service_type].label %> · <%= t.first_name %></div></div><svg class="icon"><use href="#i-arrow"/></svg></a><% }) %></div><% } %>
+<div class="page-title"><div><h1>Hola, <%= user.full_name.split(' ')[0] %></h1><p>Tu banco de trabajo: equipos asignados y pendientes.</p></div></div>
+<div class="stats">
+  <div class="stat hl"><p class="label">Para diagnosticar</p><div class="value"><%= pending.length %></div></div>
+  <div class="stat"><p class="label">En reparación</p><div class="value"><%= working.length %></div></div>
+  <div class="stat"><p class="label">Horas (7 días)</p><div class="value"><%= (weekMin / 60).toFixed(1) %></div></div>
+  <div class="stat"><p class="label">OT completadas</p><div class="value"><%= finished %></div></div>
+</div>
+<div class="cols"><div>
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-search"/></svg> Equipos pendientes de diagnóstico</h2></div><% q(pending, 'No hay equipos pendientes.') %></div>
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-wrench"/></svg> En reparación</h2></div><% q(working, 'No hay trabajos en curso.') %></div>
+</div><div>
+  <div class="card"><div class="card-head"><h3><svg class="icon"><use href="#i-shield"/></svg> Control de calidad</h3></div><% q(qc, 'Nada en control de calidad.') %></div>
+  <div class="card"><div class="card-head"><h3><svg class="icon"><use href="#i-clock"/></svg> Esperando autorización</h3></div><% q(waiting, 'Sin autorizaciones pendientes.') %></div>
+  <div class="card"><div class="card-head"><h3><svg class="icon"><use href="#i-check"/></svg> Terminados (listos para entregar)</h3></div><% q(ready, 'Sin equipos listos.') %></div>
+</div></div>

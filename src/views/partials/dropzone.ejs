@@ -1,0 +1,10 @@
+<%# name, label, accept, hint, required %>
+<div class="field">
+  <label class="<%= locals.required ? 'req' : '' %>"><%= label %></label>
+  <div class="dropzone">
+    <svg class="icon" style="width:28px;height:28px;color:var(--red);margin:0 auto .3rem"><use href="#i-upload"/></svg>
+    <input type="file" name="<%= locals.name || 'files' %>" multiple accept="<%= locals.accept || 'image/jpeg,image/png,image/webp,application/pdf,.txt,.csv,.html,.htm,.xml,.json,.log,.nfo' %>" <%= locals.capture ? 'capture=environment' : '' %>>
+    <ul class="file-list"></ul>
+  </div>
+  <div class="hint"><%= locals.hint || 'Fotos JPG, PNG o WEBP; informes PDF, TXT, CSV, HTML, XML o JSON. Hasta 10 archivos de 10 MB.' %></div>
+</div>

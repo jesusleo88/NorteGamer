@@ -1,0 +1,18 @@
+<div class="auth-wrap">
+  <div class="auth-card">
+    <a class="logo" href="/"><%- include('../partials/logo') %><span class="logo-text"><%= brand.name %><small>Acceso del personal</small></span></a>
+    <h1 style="font-size:1.35rem">Ingresar al panel</h1>
+    <p class="muted small">Administración, técnicos y área comercial.</p>
+    <%- include('../partials/flash') %>
+    <form method="post" action="/acceso" autocomplete="on">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field"><label for="u">Usuario</label><input id="u" type="text" name="username" required autocomplete="username" autocapitalize="none" autofocus></div>
+      <div class="field"><label for="p">Contraseña</label><input id="p" type="password" name="password" required autocomplete="current-password"></div>
+      <button class="btn btn-primary btn-block btn-lg" type="submit"><svg class="icon"><use href="#i-lock"/></svg> Ingresar</button>
+    </form>
+    <% if (isDemoEnv) { %>
+    <div class="demo-box"><strong>Entorno de demostración.</strong> Si cargaste los datos demo (<code>npm run seed:demo</code>): usuarios <code>admin.demo</code>, <code>tecnico.demo</code>, <code>vendedor1.demo</code>, <code>vendedor2.demo</code> con la contraseña definida en <code>DEMO_PASSWORD</code>.</div>
+    <% } %>
+    <p class="small" style="margin-top:1rem"><a href="/"><svg class="icon"><use href="#i-back"/></svg> Volver al sitio</a></p>
+  </div>
+</div>

@@ -1,0 +1,109 @@
+<% const t = d.ticket, st = cat.STATUSES[t.status], step = st.step, eq = d.equipment; %>
+<div class="container narrow page">
+  <div class="status-hero">
+    <div style="display:flex;justify-content:space-between;gap:1rem;align-items:flex-start;flex-wrap:wrap">
+      <div><span class="num">TICKET <%= t.number %></span><% if (t.is_demo) { %> <span class="badge b-demo">DEMO</span><% } %>
+        <h1><%= st.label %></h1><p><%= st.client %></p></div>
+      <form method="post" action="/mi-ticket/salir"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" style="color:#fff" type="submit"><svg class="icon"><use href="#i-logout"/></svg> Salir</button></form>
+    </div>
+    <% if (!['cancelado', 'rechazado'].includes(t.status)) { %>
+    <div class="progress" aria-hidden="true"><% cat.PROGRESS.forEach(function (p, i) { const next = cat.PROGRESS[i + 1]; const cls = step > p.key && (!next || step >= next.key) ? 'done' : (step >= p.key ? 'current' : ''); %><span class="seg <%= t.status === 'cerrado' ? 'done' : cls %>"></span><% }) %></div>
+    <div class="progress-labels"><% cat.PROGRESS.forEach(function (p, i) { const next = cat.PROGRESS[i + 1]; const on = step >= p.key && (!next || step < next.key); %><span class="<%= on ? 'on' : '' %>"><%= p.label %></span><% }) %></div>
+    <% } %>
+  </div>
+  <div style="height:1rem"></div>
+  <%- include('../partials/flash') %>
+
+  <%# ── Acciones pendientes del cliente ── %>
+  <% if (d.pendingQuote) { const q = d.pendingQuote; %>
+  <div class="card accent" id="presupuesto">
+    <div class="card-head"><h2><svg class="icon"><use href="#i-file"/></svg> Presupuesto pendiente de respuesta</h2><span class="badge b-amber">Versión <%= q.version %></span></div>
+    <div class="table-wrap"><table class="table responsive">
+      <thead><tr><th>Detalle</th><th>Tipo</th><th class="num">Cant.</th><th class="num">Precio</th><th class="num">Subtotal</th></tr></thead>
+      <tbody><% q.items.forEach(function (i) { %><tr><td class="primary" data-label="Detalle"><strong><%= i.description %></strong></td><td data-label="Tipo"><%= cat.ITEM_TYPES[i.item_type] %></td><td class="num" data-label="Cant."><%= Number(i.quantity) %></td><td class="num" data-label="Precio"><%= fmt.money(i.unit_price_cents) %></td><td class="num" data-label="Subtotal"><%= fmt.money(i.line_total_cents) %></td></tr><% }) %></tbody>
+    </table></div>
+    <div class="totals"><% if (Number(q.discount_cents)) { %><div>Subtotal <%= fmt.money(q.subtotal_cents) %></div><div>Descuento −<%= fmt.money(q.discount_cents) %></div><% } %><div class="grand">Total <%= fmt.money(q.total_cents) %></div></div>
+    <dl class="kv kv-3" style="margin-top:1rem"><div><dt>Validez</dt><dd><%= q.valid_days %> días</dd></div><div><dt>Tiempo estimado</dt><dd><%= q.estimated_time || 'A confirmar' %></dd></div><div><dt>Garantía</dt><dd><%= q.warranty || '—' %></dd></div></dl>
+    <% if (q.notes) { %><p class="muted" style="margin-top:.8rem;white-space:pre-line"><%= q.notes %></p><% } %>
+    <% const qdoc = d.documents.find(function (x) { return x.type === 'presupuesto' && x.related_id === q.id && x.status === 'pendiente_firma'; }); %>
+    <% if (qdoc) { %><p><a href="/mi-ticket/documentos/<%= qdoc.id %>.pdf" target="_blank"><svg class="icon"><use href="#i-download"/></svg> Descargar presupuesto en PDF (<%= qdoc.code %>)</a></p><% } %>
+    <hr class="divider">
+    <details class="panel" open><summary><svg class="icon"><use href="#i-check"/></svg> Aceptar presupuesto</summary><div class="panel-body">
+      <form method="post" action="/mi-ticket/presupuestos/<%= q.id %>/decidir">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="decision" value="aceptar">
+        <%- include('../partials/signer', { declaration: DECLARATIONS.presupuesto_aceptado(qdoc ? qdoc.code : 'v' + q.version, fmt.money(q.total_cents)), drawing: false, idPrefix: 'qa' }) %>
+        <button class="btn btn-success btn-lg btn-block" type="submit"><svg class="icon"><use href="#i-check"/></svg> Acepto el presupuesto</button>
+      </form>
+    </div></details>
+    <details class="panel"><summary><svg class="icon"><use href="#i-x"/></svg> Rechazar presupuesto</summary><div class="panel-body">
+      <form method="post" action="/mi-ticket/presupuestos/<%= q.id %>/decidir" data-confirm="¿Confirmás el rechazo del presupuesto?">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="decision" value="rechazar">
+        <div class="field"><label for="rr">Motivo (opcional)</label><textarea id="rr" name="rejection_reason" maxlength="1000" style="min-height:70px"></textarea></div>
+        <%- include('../partials/signer', { declaration: DECLARATIONS.presupuesto_rechazado(qdoc ? qdoc.code : 'v' + q.version), drawing: false, idPrefix: 'qr' }) %>
+        <button class="btn btn-danger-outline btn-block" type="submit">Rechazar presupuesto</button>
+      </form>
+    </div></details>
+  </div>
+  <% } %>
+
+  <% d.pendingAuthorizations.forEach(function (a) { const adoc = d.documents.find(function (x) { return x.id === a.document_id; }); %>
+  <div class="card accent">
+    <div class="card-head"><h2><svg class="icon"><use href="#i-alert"/></svg> Autorización de trabajo adicional</h2><span class="price-total"><%= fmt.money(a.amount_cents) %></span></div>
+    <p style="white-space:pre-line"><%= a.description %></p>
+    <% if (adoc) { %><p><a href="/mi-ticket/documentos/<%= adoc.id %>.pdf" target="_blank"><svg class="icon"><use href="#i-download"/></svg> Ver solicitud en PDF (<%= adoc.code %>)</a></p><% } %>
+    <form method="post" action="/mi-ticket/autorizaciones/<%= a.id %>/decidir">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <%- include('../partials/signer', { declaration: 'Mi respuesta queda registrada con fecha, hora y la versión del documento ' + (adoc ? adoc.code : '') + '.', drawing: false, idPrefix: 'ad' + a.id }) %>
+      <div class="grid-2"><button class="btn btn-success btn-lg" name="decision" value="aprobar" type="submit"><svg class="icon"><use href="#i-check"/></svg> Autorizo el trabajo</button>
+      <button class="btn btn-danger-outline btn-lg" name="decision" value="rechazar" type="submit" data-confirm="¿Confirmás que NO autorizás este trabajo?">No autorizo</button></div>
+    </form>
+  </div>
+  <% }) %>
+
+  <% d.pendingSignatureDocs.forEach(function (doc) { %>
+  <div class="next-action">
+    <span class="na-ico"><svg class="icon"><use href="#i-pen"/></svg></span>
+    <div><h3><%= doc.type === 'acta_devolucion' ? 'Confirmá la recepción de tu equipo' : 'Firmá el acta de recepción' %></h3>
+      <p><%= doc.type === 'acta_devolucion' ? 'Revisá el acta de devolución y confirmá que recibiste el equipo y sus accesorios.' : 'Revisá el inventario, los accesorios, el estado físico y las fotos registradas al ingreso.' %> Documento <%= doc.code %>.</p>
+      <div class="btn-row"><a class="btn btn-primary" href="/mi-ticket/firmar/<%= doc.id %>"><svg class="icon"><use href="#i-pen"/></svg> Revisar y firmar</a><a class="btn btn-outline" href="/mi-ticket/documentos/<%= doc.id %>.pdf" target="_blank">Ver PDF</a></div></div>
+  </div>
+  <% }) %>
+
+  <div class="cols">
+    <div>
+      <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-history"/></svg> Línea de tiempo</h2></div>
+        <%- include('../partials/timeline', { history: d.history, forClient: true }) %></div>
+    </div>
+    <div>
+      <div class="card"><div class="card-head"><h3><svg class="icon"><use href="#i-tower"/></svg> Tu equipo</h3></div>
+        <dl class="kv"><div><dt>Tipo</dt><dd><%= cat.EQUIPMENT_TYPES[eq.type] %></dd></div><div><dt>Marca / modelo</dt><dd><%= [eq.brand, eq.model].filter(Boolean).join(' ') || '—' %></dd></div>
+          <div><dt>Servicio</dt><dd><%= cat.SERVICES[t.service_type].label %></dd></div><div><dt>Ingreso de solicitud</dt><dd><%= fmt.date(t.created_at) %></dd></div>
+          <% if (eq.cpu) { %><div><dt>Procesador</dt><dd><%= eq.cpu %></dd></div><% } %><% if (eq.gpu) { %><div><dt>Video</dt><dd><%= eq.gpu %></dd></div><% } %></dl>
+      </div>
+      <div class="card"><div class="card-head"><h3><svg class="icon"><use href="#i-cash"/></svg> Pagos</h3></div>
+        <dl class="kv"><div><dt>Total autorizado</dt><dd><%= fmt.money(d.balance.due) %></dd></div><div><dt>Pagado</dt><dd><%= fmt.money(d.balance.paid) %></dd></div>
+          <div class="span-2"><dt>Saldo pendiente</dt><dd style="font-size:1.4rem;font-weight:800;color:<%= d.balance.balance > 0 ? 'var(--red-600)' : 'var(--green)' %>"><%= fmt.money(d.balance.balance) %></dd></div></dl>
+        <% const pays = d.payments.filter(function (p) { return p.status === 'registrado'; }); if (pays.length) { %>
+        <ul class="doc-list" style="margin-top:.8rem"><% pays.forEach(function (p) { %><li class="doc-item"><span class="doc-ico"><svg class="icon"><use href="#i-check"/></svg></span><div class="doc-body"><div class="doc-title"><%= fmt.money(p.amount_cents) %></div><div class="doc-meta"><%= cat.PAYMENT_METHODS[p.method] %> · <%= fmt.dateTime(p.paid_at) %></div></div></li><% }) %></ul>
+        <% } %>
+      </div>
+      <div class="card" id="documentos"><div class="card-head"><h3><svg class="icon"><use href="#i-file"/></svg> Documentos</h3></div>
+        <% if (!d.documents.length) { %><div class="empty">Todavía no hay documentos.</div><% } else { %>
+        <ul class="doc-list"><% d.documents.forEach(function (doc) { %>
+          <li class="doc-item"><span class="doc-ico"><svg class="icon"><use href="#i-file"/></svg></span>
+            <div class="doc-body"><div class="doc-title"><%= cat.DOC_TYPES[doc.type].label %></div><div class="doc-meta"><%= doc.code %> · <%= { emitido: 'Emitido', pendiente_firma: 'Pendiente de firma', firmado: 'Firmado' }[doc.status] || doc.status %></div></div>
+            <a class="btn btn-outline btn-sm" href="/mi-ticket/documentos/<%= doc.id %>.pdf" target="_blank"><svg class="icon"><use href="#i-download"/></svg><span class="sr-only">Descargar</span></a></li>
+        <% }) %></ul><% } %>
+      </div>
+      <div class="card" id="archivos"><div class="card-head"><h3><svg class="icon"><use href="#i-camera"/></svg> Fotos y archivos</h3></div>
+        <%- include('../partials/files', { files: d.attachments, baseUrl: '/mi-ticket/archivos' }) %>
+        <% if (!['cerrado', 'cancelado', 'entregado'].includes(t.status)) { %>
+        <form method="post" action="/mi-ticket/archivos" enctype="multipart/form-data" style="margin-top:1rem">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <%- include('../partials/dropzone', { label: 'Agregar fotos o informes' }) %>
+          <button class="btn btn-dark btn-block" type="submit"><svg class="icon"><use href="#i-upload"/></svg> Subir archivos</button>
+        </form><% } %>
+      </div>
+    </div>
+  </div>
+</div>

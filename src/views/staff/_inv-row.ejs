@@ -1,0 +1,7 @@
+<div class="row-item inv">
+  <div class="field"><label>Categoría</label><select name="<%= name %>[<%= i %>][category]"><% cats.forEach(function (c) { %><option <%= it.category === c ? 'selected' : '' %>><%= c %></option><% }) %></select></div>
+  <div class="field"><label>Descripción</label><input type="text" name="<%= name %>[<%= i %>][description]" maxlength="200" value="<%= it.description || '' %>"></div>
+  <div class="field"><label>N.º de serie</label><input type="text" name="<%= name %>[<%= i %>][serial]" maxlength="120" value="<%= it.serial || '' %>"></div>
+  <div class="field"><label>Estado</label><select name="<%= name %>[<%= i %>][condition]"><% Object.entries(cat.CONDITIONS).forEach(function (e) { %><option value="<%= e[0] %>" <%= (it.condition || 'bueno') === e[0] ? 'selected' : '' %>><%= e[1] %></option><% }) %></select></div>
+  <button type="button" class="btn btn-ghost row-remove" data-remove-row title="Quitar"><svg class="icon"><use href="#i-x"/></svg></button>
+</div>

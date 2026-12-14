@@ -1,0 +1,3 @@
+<% (flash || []).forEach(function (f) { const ico = { success: 'check', error: 'alert', info: 'info', code: 'lock', warn: 'alert' }[f.type] || 'info'; %>
+  <div class="alert alert-<%= f.type %>" role="<%= f.type === 'error' ? 'alert' : 'status' %>"><svg class="icon"><use href="#i-<%= ico %>"/></svg><div><%= f.msg %></div></div>
+<% }) %>

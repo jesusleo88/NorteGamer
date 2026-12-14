@@ -1,0 +1,19 @@
+<% if (!history.length) { %><div class="empty">Sin movimientos todavía.</div><% } else { %>
+<ol class="timeline">
+  <% history.forEach(function (h) { const st = cat.STATUSES[h.to_status] || { label: h.to_status, color: 'slate' }; const changed = h.from_status !== h.to_status; %>
+  <li class="tl-item">
+    <span class="tl-dot"></span>
+    <div class="tl-head">
+      <span class="tl-title"><%= eventLabel(h) %></span>
+      <% if (changed) { %><span class="badge b-<%= st.color %>"><%= st.label %></span><% } %>
+      <% if (!h.visible_to_client && !forClient) { %><span class="badge plain b-amber">Interno</span><% } %>
+    </div>
+    <div class="tl-meta">
+      <span><svg class="icon"><use href="#i-clock"/></svg> <%= fmt.date(h.created_at) %> · <%= fmt.time(h.created_at) %> h</span>
+      <span><svg class="icon"><use href="#i-user"/></svg> <%= h.actor_label %></span>
+    </div>
+    <% if (h.notes) { %><div class="tl-notes<%= !h.visible_to_client && !forClient ? ' tl-internal' : '' %>"><%= h.notes %></div><% } %>
+  </li>
+  <% }) %>
+</ol>
+<% } %>

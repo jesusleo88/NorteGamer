@@ -1,0 +1,23 @@
+<div class="page-title"><div><h1><%= user.role === 'admin' ? 'Tickets' : 'Mis tickets' %></h1><p><%= list.length %> resultado(s)</p></div>
+  <% if (can('ticket.create')) { %><a class="btn btn-primary" href="/panel/tickets/nuevo"><svg class="icon"><use href="#i-plus"/></svg> Nueva solicitud</a><% } %></div>
+<form class="filters" method="get">
+  <input type="search" name="q" value="<%= q %>" placeholder="Buscar por ticket, cliente o modelo…" aria-label="Buscar">
+  <select name="estado" aria-label="Estado"><option value="">Todos los estados</option><% Object.entries(cat.STATUSES).forEach(function (e) { %><option value="<%= e[0] %>" <%= estado === e[0] ? 'selected' : '' %>><%= e[1].label %></option><% }) %></select>
+  <select name="vista" aria-label="Vista"><option value="abiertos" <%= vista === 'abiertos' ? 'selected' : '' %>>Abiertos</option><option value="todos" <%= vista === 'todos' ? 'selected' : '' %>>Todos</option></select>
+  <button class="btn btn-dark" type="submit"><svg class="icon"><use href="#i-search"/></svg> Filtrar</button>
+</form>
+<% if (!list.length) { %><div class="empty">No hay tickets para mostrar.</div><% } else { %>
+<div class="table-wrap"><table class="table responsive">
+  <thead><tr><th>Ticket</th><th>Cliente</th><th>Equipo</th><th>Servicio</th><th>Estado</th><th>Técnico</th><th>Vendedor</th><th>Actualizado</th></tr></thead>
+  <tbody><% list.forEach(function (t) { %>
+    <tr>
+      <td class="primary" data-label="Ticket"><a class="row-link mono" href="/panel/tickets/<%= t.id %>"><%= t.number %></a><% if (t.is_demo) { %> <span class="badge b-demo">DEMO</span><% } %></td>
+      <td data-label="Cliente"><%= t.first_name %> <%= t.last_name %></td>
+      <td data-label="Equipo"><%= cat.EQUIPMENT_TYPES[t.eq_type] || '—' %><div class="xsmall muted"><%= [t.eq_brand, t.eq_model].filter(Boolean).join(' ') %></div></td>
+      <td data-label="Servicio"><%= cat.SERVICES[t.service_type] ? cat.SERVICES[t.service_type].label : t.service_type %></td>
+      <td data-label="Estado"><%- include('../partials/status', { status: t.status }) %></td>
+      <td data-label="Técnico"><%= t.tech_name || '—' %></td>
+      <td data-label="Vendedor"><%= t.seller_name || '—' %></td>
+      <td data-label="Actualizado"><%= fmt.dateTime(t.updated_at) %></td>
+    </tr><% }) %></tbody>
+</table></div><% } %>

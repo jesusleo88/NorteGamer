@@ -1,0 +1,16 @@
+<div class="page-title"><div><h1>Mis ventas</h1><p>Total acumulado: <strong><%= fmt.money(total) %></strong></p></div></div>
+<div class="cols"><div>
+<% if (!list.length) { %><div class="empty">Todavía no registraste ventas.</div><% } else { %>
+<div class="table-wrap"><table class="table responsive"><thead><tr><th>Fecha</th><th>Cliente</th><th>Concepto</th><th>Ticket</th><th class="num">Importe</th></tr></thead><tbody>
+<% list.forEach(function (s) { %><tr><td data-label="Fecha"><%= fmt.dateTime(s.sold_at) %></td><td data-label="Cliente"><%= s.first_name %> <%= s.last_name %></td><td class="primary" data-label="Concepto"><strong><%= s.concept %></strong></td><td class="mono" data-label="Ticket"><%= s.number || '—' %></td><td class="num" data-label="Importe"><%= fmt.money(s.amount_cents) %></td></tr><% }) %>
+</tbody><tfoot><tr><td colspan="4">Total</td><td class="num"><%= fmt.money(total) %></td></tr></tfoot></table></div><% } %>
+</div><div>
+<form class="card accent" method="post" action="/comercial/ventas"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><h3>Registrar venta</h3>
+  <div class="field"><label class="req">Cliente</label><select name="client_id" required><option value="">Seleccionar…</option><% myClients.forEach(function (c) { %><option value="<%= c.id %>"><%= c.last_name %>, <%= c.first_name %></option><% }) %></select></div>
+  <div class="field"><label>Ticket relacionado</label><select name="ticket_id"><option value="">Ninguno</option><% myTickets.forEach(function (t) { %><option value="<%= t.id %>"><%= t.number %></option><% }) %></select></div>
+  <div class="field"><label class="req">Concepto</label><input type="text" name="concept" required></div>
+  <div class="field"><label class="req">Importe $</label><input type="text" name="amount" required inputmode="decimal"></div>
+  <div class="field"><label>Fecha</label><input type="datetime-local" name="sold_at"></div>
+  <div class="field"><label>Notas</label><input type="text" name="notes"></div>
+  <button class="btn btn-primary btn-block" type="submit">Registrar venta</button></form>
+</div></div>

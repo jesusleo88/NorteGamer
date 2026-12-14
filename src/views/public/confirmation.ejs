@@ -1,0 +1,17 @@
+<div class="page-head"><div class="container narrow"><span class="eyebrow">&gt;_ solicitud registrada</span><h1>¡Listo! Recibimos tu solicitud</h1><p>Guardá estos datos: los necesitás para seguir tu reparación.</p></div></div>
+<div class="container narrow">
+  <div class="card overlap">
+    <div class="grid-2">
+      <div class="code-box"><div class="lbl">Número de ticket</div><div class="code ticket"><%= data.number %></div><button type="button" class="btn btn-ghost btn-sm" style="color:#fff" data-copy="<%= data.number %>">Copiar</button></div>
+      <div class="code-box"><div class="lbl">Código privado de acceso</div><div class="code"><%= data.code %></div><button type="button" class="btn btn-ghost btn-sm" style="color:#fff" data-copy="<%= data.code %>">Copiar</button></div>
+    </div>
+    <div class="alert alert-warn" style="margin-top:1rem"><svg class="icon"><use href="#i-lock"/></svg><div><strong>Este código se muestra una sola vez.</strong> Anotalo o sacale una captura. No lo compartas: con el ticket y el código se accede a tu reparación, se aceptan presupuestos y se firman actas.</div></div>
+    <h2>¿Qué sigue?</h2>
+    <ol class="muted">
+      <li>Revisamos tu solicitud y preparamos el presupuesto.</li>
+      <li>Te avisamos cuando esté disponible para que lo aceptes o rechaces online.</li>
+      <li>Coordinamos el ingreso o el retiro de tu equipo.</li>
+    </ol>
+    <a class="btn btn-primary btn-lg btn-block" href="/mi-ticket">Ver mi ticket ahora <svg class="icon"><use href="#i-arrow"/></svg></a>
+  </div>
+</div>

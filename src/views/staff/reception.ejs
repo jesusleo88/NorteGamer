@@ -1,0 +1,37 @@
+<% const t = d.ticket, eq = d.equipment, base = '/panel/tickets/' + t.id; const o = old || {}; const oe = o.equipment || eq;
+   const defComps = [{ category: 'Procesador', description: eq.cpu || '' }, { category: 'Placa de video', description: eq.gpu || '' }, { category: 'Memoria RAM', description: eq.ram || '' }, { category: 'Almacenamiento', description: eq.storage || '' }, { category: 'Placa madre', description: eq.motherboard || '' }, { category: 'Fuente', description: eq.psu || '' }].filter(function (x) { return x.description; });
+   const comps = o.components ? Object.values(o.components) : (defComps.length ? defComps : [{ category: 'Procesador' }]);
+   const accs = o.accessories ? Object.values(o.accessories) : [{ category: 'Cargador / Cable de alimentación' }]; %>
+<div class="page-title"><div><h1>Recepción del equipo · <span class="mono"><%= t.number %></span></h1><p>Se generará el acta de recepción para la firma de conformidad del cliente.</p></div><a class="btn btn-ghost" href="<%= base %>"><svg class="icon"><use href="#i-back"/></svg> Volver</a></div>
+<form method="post" action="<%= base %>/recepcion" enctype="multipart/form-data">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-box"/></svg> Ingreso</h2></div>
+    <div class="grid-2">
+      <div class="field"><label class="req">Modalidad</label><select name="modality"><option value="mostrador" <%= t.status !== 'retiro_programado' ? 'selected' : '' %>>Entrega en mostrador</option><option value="domicilio" <%= t.status === 'retiro_programado' ? 'selected' : '' %>>Retiro a domicilio</option></select></div>
+      <div class="field"><label>Asignar técnico</label><select name="technician_id"><option value="">Más tarde</option><% technicians.forEach(function (u) { %><option value="<%= u.id %>" <%= t.technician_id === u.id ? 'selected' : '' %>><%= u.full_name %></option><% }) %></select></div>
+    </div></div>
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-tower"/></svg> Verificación de datos del equipo</h2></div>
+    <div class="grid-3">
+      <div class="field"><label class="req">Tipo</label><select name="equipment[type]"><% Object.entries(cat.EQUIPMENT_TYPES).forEach(function (e) { %><option value="<%= e[0] %>" <%= oe.type === e[0] ? 'selected' : '' %>><%= e[1] %></option><% }) %></select></div>
+      <% [['brand','Marca'],['model','Modelo'],['serial_number','N.º de serie'],['cpu','Procesador'],['gpu','Placa de video'],['ram','RAM'],['storage','Almacenamiento'],['motherboard','Placa madre'],['psu','Fuente'],['case_desc','Gabinete'],['operating_system','Sistema operativo']].forEach(function (f) { %>
+      <div class="field"><label><%= f[1] %></label><input type="text" name="equipment[<%= f[0] %>]" value="<%= oe[f[0]] || '' %>"></div><% }) %>
+    </div>
+    <div class="field"><label>Otros datos</label><input type="text" name="equipment[other_specs]" value="<%= oe.other_specs || '' %>"></div>
+  </div>
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-chip"/></svg> Inventario de componentes</h2></div>
+    <div data-rows><div class="rows"><% comps.forEach(function (it, i) { %><%- include('_inv-row', { it: it, i: i, name: 'components', cats: cat.COMPONENT_CATEGORIES }) %><% }) %></div>
+      <template><%- include('_inv-row', { it: {}, i: '__i__', name: 'components', cats: cat.COMPONENT_CATEGORIES }) %></template>
+      <button type="button" class="btn btn-outline btn-sm" data-add-row style="margin-top:.6rem"><svg class="icon"><use href="#i-plus"/></svg> Agregar componente</button></div></div>
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-box"/></svg> Accesorios entregados</h2></div>
+    <p class="small muted">Dejá la descripción vacía si el equipo ingresa sin accesorios.</p>
+    <div data-rows><div class="rows"><% accs.forEach(function (it, i) { %><%- include('_inv-row', { it: it, i: i, name: 'accessories', cats: cat.ACCESSORY_CATEGORIES }) %><% }) %></div>
+      <template><%- include('_inv-row', { it: {}, i: '__i__', name: 'accessories', cats: cat.ACCESSORY_CATEGORIES }) %></template>
+      <button type="button" class="btn btn-outline btn-sm" data-add-row style="margin-top:.6rem"><svg class="icon"><use href="#i-plus"/></svg> Agregar accesorio</button></div></div>
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-eye"/></svg> Estado físico</h2></div>
+    <div class="grid-4"><% Object.entries(cat.PHYSICAL_CHECKS).forEach(function (e) { %><div class="field"><label><%= e[1] %></label><select name="physical[<%= e[0] %>]"><% Object.entries(cat.PHYSICAL_STATES).forEach(function (st) { %><option value="<%= st[0] %>" <%= ((o.physical || {})[e[0]] || 'ok') === st[0] ? 'selected' : '' %>><%= st[1] %></option><% }) %></select></div><% }) %></div>
+    <div class="field"><label>Detalle del estado físico</label><textarea name="physical_condition" style="min-height:70px" placeholder="Rayones, golpes, faltantes, tornillos, etc."><%= o.physical_condition || '' %></textarea></div>
+    <div class="field"><label>Observaciones</label><textarea name="observations" style="min-height:70px"><%= o.observations || '' %></textarea></div>
+    <%- include('../partials/dropzone', { label: 'Fotografías del equipo al ingreso (obligatorio)', required: true, accept: 'image/jpeg,image/png,image/webp', capture: true, hint: 'Tomá fotos de todos los lados, etiquetas y daños. JPG, PNG o WEBP.' }) %>
+  </div>
+  <button class="btn btn-primary btn-lg btn-block" type="submit"><svg class="icon"><use href="#i-file"/></svg> Registrar recepción y generar acta</button>
+</form>

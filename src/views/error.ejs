@@ -1,0 +1,8 @@
+<% if (!locals.user) { %><div class="container page"><% } %>
+<div class="card accent" style="max-width:560px;margin:2rem auto;text-align:center">
+  <div style="font-family:var(--mono);color:var(--red);font-weight:800;font-size:2.4rem"><%= status %></div>
+  <h1 style="font-size:1.3rem"><%= title %></h1>
+  <p class="muted"><%= message %></p>
+  <a class="btn btn-dark" href="<%= locals.user ? '/panel' : '/' %>">Volver al inicio</a>
+</div>
+<% if (!locals.user) { %></div><% } %>

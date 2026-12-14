@@ -1,0 +1,13 @@
+<div class="page-head"><div class="container narrow"><span class="eyebrow">&gt;_ seguimiento</span><h1>Seguí tu reparación</h1><p>Ingresá con tu número de ticket y el código privado que recibiste al hacer la solicitud.</p></div></div>
+<div class="container narrow">
+  <div class="card overlap" style="max-width:520px">
+    <%- include('../partials/flash') %>
+    <form method="post" action="/seguimiento" autocomplete="off">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field"><label class="req" for="n">Número de ticket</label><input id="n" class="mono" type="text" name="number" required value="<%= number %>" placeholder="PC-<%= new Date().getFullYear() %>-0001" autocapitalize="characters"></div>
+      <div class="field"><label class="req" for="c">Código privado de acceso</label><input id="c" class="mono" type="password" name="access_code" required placeholder="XXXXX-XXXXX" autocapitalize="characters"></div>
+      <button class="btn btn-primary btn-lg btn-block" type="submit"><svg class="icon"><use href="#i-lock"/></svg> Consultar estado</button>
+    </form>
+    <p class="small muted" style="margin-top:1rem">¿Perdiste el código? Comunicate con nosotros: por seguridad, lo regeneramos tras validar tu identidad.</p>
+  </div>
+</div>

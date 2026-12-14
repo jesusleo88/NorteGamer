@@ -1,0 +1,25 @@
+<%# Galería de archivos. Requiere: files, baseUrl %>
+<% const imgs = files.filter(f => f.is_image), docs = files.filter(f => !f.is_image);
+   const catLabel = { solicitud: 'Cliente', recepcion: 'Ingreso', diagnostico: 'Diagnóstico', reparacion: 'Reparación', calidad: 'Calidad', devolucion: 'Entrega', informe_hardware: 'Informe', documento: 'Documento' }; %>
+<% if (!files.length) { %><div class="empty">No hay archivos cargados.</div><% } %>
+<% if (imgs.length) { %>
+<div class="gallery">
+  <% imgs.forEach(function (f) { %>
+    <a href="<%= baseUrl %>/<%= f.id %>" target="_blank" rel="noopener" title="<%= f.original_name %>">
+      <img src="<%= baseUrl %>/<%= f.id %>?thumb=1" alt="<%= f.caption || f.original_name %>" loading="lazy">
+      <span class="tag"><%= catLabel[f.category] || f.category %></span>
+    </a>
+  <% }) %>
+</div>
+<% } %>
+<% if (docs.length) { %>
+<ul class="doc-list" style="margin-top:.8rem">
+  <% docs.forEach(function (f) { %>
+  <li class="doc-item">
+    <span class="doc-ico"><svg class="icon"><use href="#i-file"/></svg></span>
+    <div class="doc-body"><div class="doc-title"><%= f.original_name %></div><div class="doc-meta"><%= catLabel[f.category] || f.category %> · <%= (f.size_bytes / 1024).toFixed(0) %> KB · <%= fmt.dateTime(f.created_at) %></div></div>
+    <a class="btn btn-outline btn-sm" href="<%= baseUrl %>/<%= f.id %>"><svg class="icon"><use href="#i-download"/></svg><span class="sr-only">Descargar</span></a>
+  </li>
+  <% }) %>
+</ul>
+<% } %>

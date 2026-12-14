@@ -1,0 +1,5 @@
+<div class="page-title"><div><h1>Auditoría</h1><p>Registro inalterable de operaciones (últimos 400 eventos).</p></div></div>
+<form class="filters" method="get"><input type="search" name="ticket" value="<%= filters.ticket || '' %>" placeholder="Ticket (PC-2026-0001)"><input type="search" name="accion" value="<%= filters.accion || '' %>" placeholder="Acción (ej.: pago, firma, auth)"><button class="btn btn-dark" type="submit">Filtrar</button></form>
+<div class="table-wrap"><table class="table responsive"><thead><tr><th>Fecha</th><th>Actor</th><th>Acción</th><th>Ticket</th><th>IP</th><th>Detalle</th></tr></thead><tbody>
+<% list.forEach(function (a) { %><tr><td data-label="Fecha"><%= fmt.dateTime(a.created_at) %></td><td data-label="Actor"><%= a.actor_label %></td><td class="primary mono" data-label="Acción"><%= a.action %></td><td class="mono" data-label="Ticket"><%= a.number || '—' %></td><td class="mono" data-label="IP"><%= a.ip || '—' %></td><td data-label="Detalle"><code class="xsmall" style="overflow-wrap:anywhere"><%= a.details_json || '' %></code></td></tr><% }) %>
+</tbody></table></div>

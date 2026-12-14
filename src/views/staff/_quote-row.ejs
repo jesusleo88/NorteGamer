@@ -1,0 +1,7 @@
+<div class="row-item quote">
+  <div class="field"><label>Tipo</label><select name="items[<%= i %>][item_type]"><% Object.entries(cat.ITEM_TYPES).forEach(function (e) { %><option value="<%= e[0] %>" <%= it.item_type === e[0] ? 'selected' : '' %>><%= e[1] %></option><% }) %></select></div>
+  <div class="field"><label>Descripción</label><input type="text" name="items[<%= i %>][description]" maxlength="200" value="<%= it.description || '' %>"></div>
+  <div class="field"><label>Cant.</label><input type="text" inputmode="decimal" name="items[<%= i %>][quantity]" value="<%= it.quantity ? Number(it.quantity) : 1 %>"></div>
+  <div class="field"><label>Precio unitario $</label><input type="text" inputmode="decimal" name="items[<%= i %>][unit_price]" value="<%= it.unit_price_cents !== undefined ? (Number(it.unit_price_cents) / 100).toFixed(2).replace('.', ',') : (it.unit_price || '') %>" placeholder="0,00"></div>
+  <button type="button" class="btn btn-ghost row-remove" data-remove-row title="Quitar"><svg class="icon"><use href="#i-x"/></svg></button>
+</div>

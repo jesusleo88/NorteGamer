@@ -1,0 +1,6 @@
+<div class="page-title"><div><h1><%= user.role === 'comercial' ? 'Mis clientes' : 'Clientes' %></h1><p><%= list.length %> cliente(s)</p></div><a class="btn btn-primary" href="/panel/clientes/nuevo"><svg class="icon"><use href="#i-plus"/></svg> Nuevo cliente</a></div>
+<form class="filters" method="get"><input type="search" name="q" value="<%= q %>" placeholder="Nombre, DNI, email o teléfono"><button class="btn btn-dark" type="submit">Buscar</button></form>
+<% if (!list.length) { %><div class="empty">No hay clientes.</div><% } else { %>
+<div class="table-wrap"><table class="table responsive"><thead><tr><th>Cliente</th><th>DNI/CUIT</th><th>Teléfono</th><th>Email</th><th>Origen</th><th>Captado por</th><th class="num">Tickets</th></tr></thead><tbody>
+<% list.forEach(function (c) { %><tr><td class="primary" data-label="Cliente"><a class="row-link" href="/panel/clientes/<%= c.id %>"><%= c.last_name %>, <%= c.first_name %></a><% if (c.is_demo) { %> <span class="badge b-demo">DEMO</span><% } %></td><td data-label="DNI/CUIT"><%= c.doc_number || '—' %></td><td data-label="Teléfono"><%= c.phone %></td><td data-label="Email"><%= c.email || '—' %></td><td data-label="Origen"><%= c.source %></td><td data-label="Captado por"><%= c.seller_name || '—' %></td><td class="num" data-label="Tickets"><%= c.tickets_count %></td></tr><% }) %>
+</tbody></table></div><% } %>

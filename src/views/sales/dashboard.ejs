@@ -1,0 +1,16 @@
+<div class="page-title"><div><h1>Mis operaciones</h1><p>Clientes captados, solicitudes y ventas de <%= user.full_name %>.</p></div><div class="btn-row"><a class="btn btn-outline" href="/panel/clientes/nuevo">Nuevo cliente</a><a class="btn btn-primary" href="/panel/tickets/nuevo"><svg class="icon"><use href="#i-plus"/></svg> Nueva solicitud</a></div></div>
+<div class="stats">
+  <div class="stat hl"><p class="label">Ventas del mes</p><div class="value" style="font-size:1.35rem"><%= fmt.money(salesMonth) %></div></div>
+  <div class="stat"><p class="label">Clientes captados</p><div class="value"><%= clientsN %></div></div>
+  <div class="stat"><p class="label">Tickets</p><div class="value"><%= tickets.length %></div></div>
+  <div class="stat"><p class="label">Conversión de presupuestos</p><div class="value"><%= conversion === null ? '—' : conversion + '%' %></div><div class="sub"><%= acc %> aceptados de <%= sent %> enviados</div></div>
+</div>
+<div class="cols"><div>
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-ticket"/></svg> Mis tickets</h2><a class="btn btn-ghost btn-sm" href="/panel/tickets">Ver todos</a></div>
+  <% if (!tickets.length) { %><div class="empty">Todavía no registraste solicitudes.</div><% } else { %><div class="queue"><% tickets.slice(0, 12).forEach(function (t) { %>
+    <a class="queue-item" href="/panel/tickets/<%= t.id %>"><div class="q-body"><div class="q-title"><span class="mono"><%= t.number %></span><%- include('../partials/status', { status: t.status }) %></div><div class="q-sub"><%= t.first_name %> <%= t.last_name %> · <%= cat.SERVICES[t.service_type].label %></div></div><svg class="icon"><use href="#i-arrow"/></svg></a><% }) %></div><% } %></div>
+</div><div>
+  <div class="card"><div class="card-head"><h3><svg class="icon"><use href="#i-bell"/></svg> Próximos contactos</h3></div>
+  <% if (!nextContacts.length) { %><div class="empty">Sin seguimientos agendados.</div><% } %>
+  <div class="queue"><% nextContacts.forEach(function (f) { %><a class="queue-item" href="/panel/tickets/<%= f.ticket_id %>#comercial"><div class="q-body"><div class="q-title"><span class="mono"><%= f.number %></span> <%= fmt.dateTime(f.next_contact_at) %></div><div class="q-sub"><%= f.notes %></div></div></a><% }) %></div></div>
+</div></div>

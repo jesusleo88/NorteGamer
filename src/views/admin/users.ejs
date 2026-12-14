@@ -1,0 +1,18 @@
+<div class="page-title"><div><h1>Usuarios del sistema</h1><p>Administración, técnicos y comerciales.</p></div></div>
+<div class="cols"><div>
+<div class="table-wrap"><table class="table responsive"><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Estado</th><th>Último ingreso</th><th>Acciones</th></tr></thead><tbody>
+<% list.forEach(function (u) { %><tr><td class="primary mono" data-label="Usuario"><%= u.username %><% if (u.is_demo) { %> <span class="badge b-demo">DEMO</span><% } %></td><td data-label="Nombre"><%= u.full_name %></td><td data-label="Rol"><%= cat.ROLES[u.role] %></td><td data-label="Estado"><span class="badge b-<%= u.active ? 'green' : 'dark' %>"><%= u.active ? 'Activo' : 'Inactivo' %></span></td><td data-label="Último ingreso"><%= fmt.dateTime(u.last_login_at) %></td>
+  <td data-label="Acciones"><details class="panel" style="margin:0"><summary class="small">Gestionar</summary><div class="panel-body">
+    <form method="post" action="/admin/usuarios/<%= u.id %>/clave"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><div class="field"><label>Nueva contraseña</label><input type="password" name="password" required minlength="10" autocomplete="new-password"></div><button class="btn btn-outline btn-sm" type="submit">Cambiar contraseña</button></form>
+    <% if (u.id !== user.id) { %><form method="post" action="/admin/usuarios/<%= u.id %>/estado" style="margin-top:.6rem"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="active" value="<%= u.active ? '0' : '1' %>"><button class="btn btn-sm <%= u.active ? 'btn-danger-outline' : 'btn-success' %>" type="submit"><%= u.active ? 'Desactivar' : 'Activar' %></button></form><% } %>
+  </div></details></td></tr><% }) %>
+</tbody></table></div>
+</div><div>
+<form class="card accent" method="post" action="/admin/usuarios"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><h3>Nuevo usuario</h3>
+  <div class="field"><label class="req">Usuario</label><input type="text" name="username" required autocapitalize="none"></div>
+  <div class="field"><label class="req">Nombre completo</label><input type="text" name="full_name" required></div>
+  <div class="field"><label class="req">Rol</label><select name="role"><% Object.entries(cat.ROLES).forEach(function (e) { %><option value="<%= e[0] %>"><%= e[1] %></option><% }) %></select></div>
+  <div class="field"><label>Email</label><input type="email" name="email"></div>
+  <div class="field"><label class="req">Contraseña</label><input type="password" name="password" required minlength="10" autocomplete="new-password"><div class="hint"><%= rule %></div></div>
+  <button class="btn btn-primary btn-block" type="submit">Crear usuario</button></form>
+</div></div>

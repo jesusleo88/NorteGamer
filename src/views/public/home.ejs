@@ -1,0 +1,68 @@
+<section class="hero">
+  <div class="container">
+    <div>
+      <span class="eyebrow">&gt;_ diagnóstico · reparación · seguimiento online</span>
+      <h1>Tu computadora, en manos <em>expertas</em>. Y vos, siempre informado.</h1>
+      <p class="lead">Reparamos y mantenemos PC gamer, de escritorio y notebooks. Presupuesto antes de empezar, acta de recepción con inventario y fotos, y el estado de tu reparación en tiempo real.</p>
+      <div class="btn-row">
+        <a class="btn btn-primary btn-lg" href="/solicitar">Solicitar presupuesto <svg class="icon"><use href="#i-arrow"/></svg></a>
+        <a class="btn btn-outline btn-lg" href="/seguimiento">Seguir mi reparación</a>
+      </div>
+      <div class="trust">
+        <span><svg class="icon"><use href="#i-shield"/></svg> Presupuesto previo y por escrito</span>
+        <span><svg class="icon"><use href="#i-camera"/></svg> Registro fotográfico</span>
+        <span><svg class="icon"><use href="#i-truck"/></svg> Retiro a domicilio</span>
+      </div>
+    </div>
+    <div class="hero-card">
+      <div class="term">
+        <div><b>$</b> estado --ticket <span class="r">PC-<%= new Date().getFullYear() %>-XXXX</span></div>
+        <div style="margin-top:.4rem"><span class="ok">✓</span> Solicitud recibida</div>
+        <div><span class="ok">✓</span> Presupuesto aceptado</div>
+        <div><span class="ok">✓</span> Acta de recepción firmada</div>
+        <div><span class="r">●</span> <b>En reparación</b> · limpieza y pasta térmica</div>
+      </div>
+      <hr class="divider" style="border-color:rgba(255,255,255,.08)">
+      <form method="get" action="/seguimiento">
+        <label for="trk" style="color:#fff">Consultá tu ticket</label>
+        <div class="track"><input id="trk" type="text" name="ticket" placeholder="PC-<%= new Date().getFullYear() %>-0001" autocomplete="off"><button class="btn btn-primary" type="submit"><svg class="icon"><use href="#i-search"/></svg><span class="sr-only">Buscar</span></button></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="servicios">
+  <div class="container">
+    <div class="section-head"><div class="kicker">// servicios</div><h2>Todo lo que tu equipo necesita, en un solo lugar</h2><p class="muted">Elegí un servicio y completá la solicitud online. Te enviamos el presupuesto antes de tocar tu equipo.</p></div>
+    <div class="services">
+      <% Object.entries(cat.SERVICES).forEach(function (e) { %>
+      <a class="service" href="/solicitar?servicio=<%= e[0] %>">
+        <span class="s-ico"><svg class="icon"><use href="#i-<%= e[1].icon %>"/></svg></span>
+        <h3><%= e[1].label %></h3><p><%= e[1].desc %></p>
+        <span class="more">Solicitar <svg class="icon"><use href="#i-arrow"/></svg></span>
+      </a>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<section class="section alt" id="como-funciona">
+  <div class="container">
+    <div class="section-head"><div class="kicker">// cómo funciona</div><h2>Un proceso claro, documentado de punta a punta</h2></div>
+    <div class="steps">
+      <div class="step"><h3>Solicitás online</h3><p>Contanos qué le pasa a tu equipo, sus características y subí fotos o informes. Recibís un número de ticket y un código privado.</p></div>
+      <div class="step"><h3>Aprobás el presupuesto</h3><p>Lo revisás y lo aceptás desde el portal. Nada se hace sin tu autorización, tampoco los trabajos adicionales.</p></div>
+      <div class="step"><h3>Ingreso con acta</h3><p>Registramos componentes, accesorios, estado físico y fotos. Firmás el acta de recepción desde tu celular.</p></div>
+      <div class="step"><h3>Reparación y entrega</h3><p>Seguís cada paso: diagnóstico, trabajo, control de calidad y entrega con acta de devolución.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="cta-band">
+      <div><h2>¿Tu PC está lenta, ruidosa o no enciende?</h2><p style="margin:.3rem 0 0;opacity:.9">Pedí tu presupuesto sin compromiso en menos de 3 minutos.</p></div>
+      <a class="btn btn-dark btn-lg" href="/solicitar">Empezar ahora <svg class="icon"><use href="#i-arrow"/></svg></a>
+    </div>
+  </div>
+</section>
