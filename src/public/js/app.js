@@ -149,22 +149,72 @@
   });
 })();
 
-// Casillas obligatorias (consentimiento de datos, etc.): no deja enviar el formulario y muestra un aviso junto a la casilla.
-document.addEventListener('submit', (ev) => {
-  const form = ev.target;
-  const box = [...form.querySelectorAll('input[type=checkbox][required]')].find((c) => !c.checked && !c.disabled);
-  if (!box) return;
-  ev.preventDefault();
-  const label = box.closest('label') || box;
-  let msg = label.nextElementSibling;
-  if (!msg || !msg.classList.contains('check-error')) {
-    msg = document.createElement('div');
-    msg.className = 'check-error'; msg.setAttribute('role', 'alert');
-    msg.textContent = box.dataset.requiredMsg || 'Para continuar tenés que marcar esta casilla.';
-    label.after(msg);
-    box.addEventListener('change', () => { if (box.checked) { msg.remove(); label.classList.remove('check-missing'); } }, { once: false });
+// Validación en pantalla antes de enviar: campos obligatorios (*), largos mínimos, email, teléfono, DNI y casillas.
+// Marca cada campo con su mensaje, muestra un resumen junto al botón y no deja enviar hasta que esté todo bien.
+(function () {
+  const visible = (el) => !el.disabled && !!(el.closest('.choice') || el).getClientRects().length;
+  const PHONE = /^[+\d][\d\s()-]{5,24}$/;
+  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  function problem(el, form) {
+    const v = (el.value || '').trim();
+    if (el.type === 'checkbox') return el.required && !el.checked ? (el.dataset.requiredMsg || 'Para continuar tenés que marcar esta casilla.') : '';
+    if (el.type === 'radio') return el.required && !form.querySelector(`input[type=radio][name="${CSS.escape(el.name)}"]:checked`) ? (el.dataset.requiredMsg || 'Elegí una opción.') : '';
+    if (el.required && !v) return el.dataset.requiredMsg || 'Este dato es obligatorio.';
+    if (!v) return '';
+    const min = Number(el.getAttribute('minlength') || 0);
+    if (min && v.length < min) return `Escribí al menos ${min} caracteres (ahora hay ${v.length}).`;
+    if (el.type === 'email' && !EMAIL.test(v)) return 'Ingresá un email válido (ej.: nombre@gmail.com).';
+    if (el.dataset.validate === 'phone' && !PHONE.test(v)) return 'Ingresá un teléfono válido: solo números, espacios, + o guiones.';
+    if (el.dataset.validate === 'doc' && !/^\d{7,11}$/.test(v.replace(/\D/g, ''))) return 'El DNI/CUIT debe tener entre 7 y 11 dígitos.';
+    return '';
   }
-  label.classList.add('check-missing');
-  label.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  box.focus({ preventScroll: true });
-}, true);
+  function anchorFor(el) {
+    if (el.type === 'radio') return el.closest('fieldset') || el.closest('.choice-grid');
+    if (el.type === 'checkbox') return el.closest('label') || el;
+    return el.closest('.field') || el;
+  }
+  function clear(anchor) {
+    if (!anchor) return;
+    anchor.classList.remove('is-invalid');
+    const m = anchor.type === 'checkbox' || anchor.tagName === 'LABEL' || anchor.tagName === 'FIELDSET' ? anchor.nextElementSibling : anchor.querySelector(':scope > .field-msg');
+    if (m && m.classList.contains('field-msg')) m.remove();
+  }
+  function mark(anchor, msg) {
+    anchor.classList.add('is-invalid');
+    const div = document.createElement('div'); div.className = 'field-msg'; div.setAttribute('role', 'alert'); div.textContent = msg;
+    if (anchor.classList.contains('field') && !anchor.matches('label')) anchor.append(div); else anchor.after(div);
+  }
+  document.addEventListener('submit', (ev) => {
+    const form = ev.target;
+    if (!(form instanceof HTMLFormElement) || form.method.toLowerCase() !== 'post') return;
+    const fields = [...form.querySelectorAll('input, textarea, select')].filter((el) => el.name && !['hidden', 'file', 'submit', 'button'].includes(el.type) && visible(el) && !el.closest('.honeypot'));
+    const seen = new Set(); const errors = [];
+    for (const el of fields) {
+      const anchor = anchorFor(el);
+      if (seen.has(anchor)) continue;
+      seen.add(anchor); clear(anchor);
+      const msg = problem(el, form);
+      if (msg) { mark(anchor, msg); errors.push(el); }
+    }
+    const old = form.querySelector('.form-errors'); if (old) old.remove();
+    if (!errors.length) return;
+    ev.preventDefault(); ev.stopImmediatePropagation();
+    const btn = form.querySelector('button[type=submit]:last-of-type') || form.lastElementChild;
+    const sum = document.createElement('div'); sum.className = 'form-errors'; sum.setAttribute('role', 'alert');
+    sum.textContent = errors.length === 1 ? 'Falta completar o corregir 1 dato. Está marcado en rojo.' : `Faltan completar o corregir ${errors.length} datos. Están marcados en rojo.`;
+    btn.before(sum);
+    const first = anchorFor(errors[0]);
+    first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    errors[0].focus({ preventScroll: true });
+  }, true);
+  // Al corregir un campo, se borra su aviso.
+  const onFix = (ev) => {
+    const el = ev.target; if (!el.form || !el.name) return;
+    const anchor = anchorFor(el);
+    if (anchor && anchor.classList.contains('is-invalid') && !problem(el, el.form)) {
+      clear(anchor);
+      if (!el.form.querySelector('.is-invalid')) { const s = el.form.querySelector('.form-errors'); if (s) s.remove(); }
+    }
+  };
+  document.addEventListener('input', onFix); document.addEventListener('change', onFix);
+})();
