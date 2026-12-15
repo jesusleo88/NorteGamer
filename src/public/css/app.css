@@ -527,3 +527,7 @@ body.app { background: var(--g100); }
 .queue > *, .queue-item { min-width: 0; }
 .btn-lg, .btn-block { white-space: normal; text-align: center; }
 @media (max-width: 520px) { .bar-col .b { font-size: .5rem; } }
+/* Aviso de casilla obligatoria sin marcar */
+.check-missing { outline: 2px solid var(--red); outline-offset: 4px; border-radius: 8px; }
+.check-error { margin: .5rem 0 .8rem; padding: .65rem .85rem; border-radius: 10px; background: #fdecee; border: 1px solid #f5b5bc; color: #9b0715; font-weight: 600; font-size: .9rem; }
+.check-error::before { content: "⚠ "; }

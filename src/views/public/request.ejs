@@ -68,7 +68,7 @@
         <div class="field"><label for="pv">Disponibilidad horaria</label><input id="pv" type="text" name="pickup_availability" maxlength="200" value="<%= o.pickup_availability || '' %>" placeholder="Ej.: lunes a viernes de 14 a 18"></div>
       </div>
       <hr class="divider">
-      <label class="check field"><input type="checkbox" name="privacy_consent" required> <span>Acepto la <a href="/privacidad" target="_blank">política de privacidad</a> y el tratamiento de mis datos para gestionar el servicio (Ley 25.326).</span></label>
+      <label class="check field"><input type="checkbox" name="privacy_consent" required data-required-msg="Para enviar la solicitud tenés que aceptar la política de privacidad. Marcá la casilla y volvé a tocar «Enviar solicitud»."> <span>Acepto la <a href="/privacidad" target="_blank">política de privacidad</a> y el tratamiento de mis datos para gestionar el servicio (Ley 25.326).</span></label>
       <button class="btn btn-primary btn-lg btn-block" type="submit">Enviar solicitud y generar ticket <svg class="icon"><use href="#i-arrow"/></svg></button>
     </div>
   </form>

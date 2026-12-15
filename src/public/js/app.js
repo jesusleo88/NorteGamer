@@ -27,7 +27,7 @@
   document.addEventListener('submit', (e) => {
     const f = e.target; const msg = f.dataset.confirm || (e.submitter && e.submitter.dataset.confirm);
     if (msg && !window.confirm(msg)) { e.preventDefault(); return; }
-    if (f.dataset.busy !== 'off') setTimeout(() => $$('button[type=submit]', f).forEach((b) => { b.disabled = true; }), 0);
+    if (f.dataset.busy !== 'off') setTimeout(() => { if (e.defaultPrevented) return; $$('button[type=submit]', f).forEach((b) => { b.disabled = true; }); }, 0);
   });
   // Restaura botones si el usuario vuelve atrás
   window.addEventListener('pageshow', () => $$('button[type=submit]').forEach((b) => { b.disabled = false; }));
@@ -148,3 +148,23 @@
     form.addEventListener('input', run); form.addEventListener('change', run); run();
   });
 })();
+
+// Casillas obligatorias (consentimiento de datos, etc.): no deja enviar el formulario y muestra un aviso junto a la casilla.
+document.addEventListener('submit', (ev) => {
+  const form = ev.target;
+  const box = [...form.querySelectorAll('input[type=checkbox][required]')].find((c) => !c.checked && !c.disabled);
+  if (!box) return;
+  ev.preventDefault();
+  const label = box.closest('label') || box;
+  let msg = label.nextElementSibling;
+  if (!msg || !msg.classList.contains('check-error')) {
+    msg = document.createElement('div');
+    msg.className = 'check-error'; msg.setAttribute('role', 'alert');
+    msg.textContent = box.dataset.requiredMsg || 'Para continuar tenés que marcar esta casilla.';
+    label.after(msg);
+    box.addEventListener('change', () => { if (box.checked) { msg.remove(); label.classList.remove('check-missing'); } }, { once: false });
+  }
+  label.classList.add('check-missing');
+  label.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  box.focus({ preventScroll: true });
+}, true);

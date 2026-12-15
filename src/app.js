@@ -31,6 +31,8 @@ function createApp() {
       },
     },
     crossOriginEmbedderPolicy: false,
+    // Envía el origen dentro del mismo sitio: permite volver al formulario cuando hay un error.
+    referrerPolicy: { policy: 'same-origin' },
   }));
   app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: config.isProd ? '7d' : 0 }));
   app.get('/favicon.ico', (req, res) => res.redirect(301, '/static/img/favicon.svg'));
@@ -91,7 +93,9 @@ function safeBack(req) {
   try {
     if (ref) { const u = new URL(ref); if (u.host === req.get('host')) return u.pathname + u.search + (u.hash || ''); }
   } catch { /* noop */ }
-  return req.originalUrl.replace(/\/[^/]*$/, '') || '/';
+  // Sin referer: el mismo formulario (GET en la misma ruta) o la ruta padre.
+  const url = req.originalUrl.split('?')[0];
+  return ['/solicitar', '/seguimiento', '/acceso'].includes(url) ? url : (url.replace(/\/[^/]*$/, '') || '/');
 }
 
 module.exports = createApp;
