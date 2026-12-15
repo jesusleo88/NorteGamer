@@ -1,0 +1,18 @@
+<div class="container narrow" style="padding:1.4rem 1rem 3rem">
+  <div class="status-hero">
+    <div class="btn-row" style="justify-content:space-between"><span class="num">COMPRA <%= s.number %></span>
+      <form method="post" action="/mi-operacion/salir"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-sm btn-outline" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.3)" type="submit">Salir</button></form></div>
+    <h1><%= s.status === 'anulada' ? 'Operación anulada' : s.delivery_status === 'entregado' ? '¡Compra entregada!' : 'Compra confirmada' %></h1>
+    <p><%= fmt.dateTime(s.sold_at) %> · <%= cat.SALE_PAYMENT_STATUSES[s.payment_status].label %> · <%= cat.SALE_DELIVERY_STATUSES[s.delivery_status].label %></p>
+  </div>
+  <div class="card" style="margin-top:1rem"><div class="card-head"><h2><svg class="icon"><use href="#i-cart"/></svg> Detalle</h2></div>
+    <div class="table-wrap"><table class="table responsive"><thead><tr><th>Producto</th><th class="num">Cant.</th><th class="num">Subtotal</th></tr></thead><tbody>
+      <% items.forEach(function (i) { %><tr><td class="primary" data-label="Producto"><strong><%= i.description %></strong><div class="xsmall muted"><%= i.code %> · <%= cat.PRODUCT_CONDITIONS[i.condition].label %><%= i.warranty ? ' · Garantía: ' + i.warranty : '' %></div></td><td class="num" data-label="Cant."><%= i.quantity %></td><td class="num" data-label="Subtotal"><%= fmt.money(i.line_total_cents) %></td></tr><% }) %>
+    </tbody><tfoot><tr><td colspan="2">Total</td><td class="num"><%= fmt.money(s.total_cents) %></td></tr></tfoot></table></div>
+    <dl class="kv kv-3" style="margin-top:1rem"><div><dt>Pagado</dt><dd><%= fmt.money(s.paid_cents) %></dd></div><div><dt>Saldo</dt><dd><%= fmt.money(Number(s.total_cents) - Number(s.paid_cents)) %></dd></div><div><dt>Medio de pago</dt><dd><%= cat.PAYMENT_METHODS[s.payment_method] %></dd></div></dl>
+  </div>
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-file"/></svg> Comprobante</h2></div>
+    <div class="queue"><% docs.forEach(function (d) { %><a class="queue-item" href="/mi-operacion/documentos/<%= d.id %>.pdf" target="_blank" rel="noopener"><span class="q-ico"><svg class="icon"><use href="#i-file"/></svg></span><div class="q-body"><div class="q-title"><%= cat.SHOP_DOC_TYPES[d.type].label %></div><div class="q-sub mono"><%= d.code %></div></div><svg class="icon"><use href="#i-download"/></svg></a><% }) %></div>
+    <p class="xsmall muted" style="margin-top:.6rem">Comprobante interno de la operación. No válido como factura.</p>
+  </div>
+</div>

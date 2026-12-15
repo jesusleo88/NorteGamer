@@ -18,6 +18,7 @@
       <a class="logo" href="/"><%- include('../partials/logo') %><span class="logo-text"><%= brand.name %><small>Servicio técnico</small></span></a>
       <nav class="site-nav" aria-label="Principal">
         <a class="hide-sm" href="/#servicios">Servicios</a>
+        <a href="/tienda" class="<%= path.indexOf('/tienda') === 0 ? 'on' : '' %>">Tienda</a>
         <a class="hide-sm" href="/#como-funciona">Cómo funciona</a>
         <a href="/seguimiento">Mi reparación</a>
         <a class="btn btn-primary btn-sm" href="/solicitar">Pedir presupuesto</a>
@@ -29,7 +30,7 @@
     <div class="container">
       <div><a class="logo" href="/"><%- include('../partials/logo') %><span class="logo-text"><%= brand.name %><small><%= brand.tagline %></small></span></a>
         <p style="margin-top:1rem;max-width:420px"><%= brand.tagline %>. Diagnóstico profesional, presupuesto previo y seguimiento online de cada reparación.</p></div>
-      <div><h4>Clientes</h4><p><a href="/solicitar">Solicitar presupuesto</a><br><a href="/seguimiento">Seguir mi reparación</a><br><a href="/privacidad">Privacidad</a></p></div>
+      <div><h4>Clientes</h4><p><a href="/solicitar">Solicitar presupuesto</a><br><a href="/tienda">Tienda de componentes y PC</a><br><a href="/seguimiento">Seguir mi reparación u operación</a><br><a href="/privacidad">Privacidad</a></p></div>
       <div><h4>Contacto</h4><p><%= brand.phone || 'Teléfono a definir' %><br><%= brand.email || 'Email a definir' %><br><%= brand.address || 'Dirección a definir' %></p><p><a href="/acceso">Acceso del personal</a></p></div>
       <div class="legal-line">© <%= new Date().getFullYear() %> <%= brand.name %>. Los datos personales se tratan conforme a la Ley 25.326.</div>
     </div>
@@ -43,15 +44,23 @@
     tecnico: [['/tecnico', 'wrench', 'Mi banco de trabajo'], ['/panel/tickets', 'ticket', 'Mis tickets']],
     comercial: [['/comercial', 'chart', 'Mis operaciones'], ['/panel/tickets', 'ticket', 'Mis tickets'], ['/panel/tickets/nuevo', 'plus', 'Nueva solicitud'], ['/panel/clientes', 'users', 'Mis clientes'], ['/comercial/ventas', 'cash', 'Ventas']],
   }[role] || [];
-  const isOn = (href) => path === href || (href !== '/admin' && href !== '/tecnico' && href !== '/comercial' && href !== '/panel/tickets' && path.indexOf(href) === 0) || (href === '/panel/tickets' && /^\/panel\/tickets(\/\d+.*)?$/.test(path)); %>
+  const navShop = {
+    admin: [['/inventario', 'box', 'Inventario'], ['/inventario/consignaciones', 'handshake', 'Consignaciones'], ['/inventario/ventas', 'cart', 'Ventas tienda'], ['/inventario/consultas', 'chat', 'Consultas'], ['/inventario/compras', 'tag', 'Compras'], ['/inventario/movimientos', 'layers', 'Movimientos'], ['/inventario/reportes', 'chart', 'Reportes tienda']],
+    comercial: [['/inventario', 'box', 'Productos'], ['/inventario/ventas', 'cart', 'Ventas tienda'], ['/inventario/consultas', 'chat', 'Consultas']],
+    tecnico: [['/inventario', 'box', 'Productos (pruebas)']],
+  }[role] || [];
+  const isOn = (href) => path === href || (href !== '/admin' && href !== '/tecnico' && href !== '/comercial' && href !== '/panel/tickets' && href !== '/inventario' && path.indexOf(href) === 0) || (href === '/inventario' && /^\/inventario(\/productos.*|\/pc-armadas.*)?$/.test(path)) || (href === '/panel/tickets' && /^\/panel\/tickets(\/\d+.*)?$/.test(path)); %>
   <div class="app-shell">
     <aside class="sidebar" aria-label="Menú">
       <a class="logo" href="/panel"><%- include('../partials/logo') %><span class="logo-text"><%= brand.name %><small>Panel <%= cat.ROLES[role] || '' %></small></span></a>
       <nav class="side-nav">
         <div class="group">Gestión</div>
         <% nav.forEach(function (n) { %><a href="<%= n[0] %>" class="<%= isOn(n[0]) ? 'active' : '' %>"><svg class="icon"><use href="#i-<%= n[1] %>"/></svg><%= n[2] %></a><% }) %>
+        <% if (navShop.length) { %><div class="group">Tienda</div>
+        <% navShop.forEach(function (n) { %><a href="<%= n[0] %>" class="<%= isOn(n[0]) ? 'active' : '' %>"><svg class="icon"><use href="#i-<%= n[1] %>"/></svg><%= n[2] %></a><% }) %><% } %>
         <div class="group">Sitio</div>
         <a href="/" target="_blank" rel="noopener"><svg class="icon"><use href="#i-home"/></svg>Portal público</a>
+        <a href="/tienda" target="_blank" rel="noopener"><svg class="icon"><use href="#i-store"/></svg>Tienda pública</a>
       </nav>
       <% if (user) { %>
       <div class="side-user">

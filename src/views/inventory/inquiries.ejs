@@ -1,0 +1,33 @@
+<div class="page-title"><div><h1><%= title %></h1><p>Consultas del formulario web y las que registra el personal (WhatsApp, teléfono, mostrador). <% if (user.role === 'comercial') { %>Ves las sin asignar y las tuyas.<% } %></p></div></div>
+<form class="filters" method="get">
+  <select name="estado" aria-label="Estado"><option value="">Abiertas (nuevas y en gestión)</option><% Object.entries(cat.INQUIRY_STATUSES).forEach(function (e) { %><option value="<%= e[0] %>" <%= f.estado === e[0] ? 'selected' : '' %>><%= e[1].label %></option><% }) %></select>
+  <label class="check"><input type="checkbox" name="vista" value="todas" <%= f.vista === 'todas' ? 'checked' : '' %>> <span>Ver todas</span></label>
+  <button class="btn btn-dark" type="submit"><svg class="icon"><use href="#i-search"/></svg> Filtrar</button></form>
+<div class="cols"><div>
+<% if (!list.length) { %><div class="empty">No hay consultas para mostrar.</div><% } %>
+<% list.forEach(function (q) { %>
+  <div class="card">
+    <div class="card-head"><div><strong><%= q.name %></strong> <span class="badge b-<%= cat.INQUIRY_STATUSES[q.status].color %>"><%= cat.INQUIRY_STATUSES[q.status].label %></span> <span class="badge b-slate"><%= cat.INQUIRY_CHANNELS[q.channel] %></span>
+      <div class="xsmall muted"><%= fmt.dateTime(q.created_at) %><%= q.assigned_name ? ' · gestiona ' + q.assigned_name : ' · sin asignar' %></div></div></div>
+    <p class="small"><% if (q.phone) { %>Tel. <a href="tel:<%= q.phone %>"><%= q.phone %></a> <% } %><% if (q.email) { %>· <a href="mailto:<%= q.email %>"><%= q.email %></a><% } %></p>
+    <% if (q.product_id) { %><p class="small">Producto: <a href="/inventario/productos/<%= q.product_id %>"><span class="mono"><%= q.product_code %></span> <%= q.product_title %></a> <span class="badge b-slate"><%= (cat.PRODUCT_STATUSES[q.product_status] || {}).label || q.product_status %></span></p><% } %>
+    <p style="background:var(--g100);border-left:3px solid var(--red);padding:.6rem .8rem;border-radius:6px;white-space:pre-line"><%= q.message %></p>
+    <form method="post" action="/inventario/consultas/<%= q.id %>" class="grid-3" style="align-items:end"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field"><label>Estado</label><select name="status"><% Object.entries(cat.INQUIRY_STATUSES).forEach(function (e) { %><option value="<%= e[0] %>" <%= q.status === e[0] ? 'selected' : '' %>><%= e[1].label %></option><% }) %></select></div>
+      <div class="field span-2"><label>Notas de seguimiento</label><input type="text" name="response_notes" maxlength="2000" value="<%= q.response_notes || '' %>"></div>
+      <div class="btn-row span-3"><button class="btn btn-dark btn-sm" type="submit">Guardar</button>
+        <% if (can('shopsale.create') && q.status !== 'vendida' && q.product_id && ['publicado','reservado','borrador'].includes(q.product_status)) { %><a class="btn btn-primary btn-sm" href="/inventario/ventas/nueva?consulta=<%= q.id %>"><svg class="icon"><use href="#i-cart"/></svg> Registrar venta</a><% } %></div>
+    </form>
+  </div>
+<% }) %>
+</div><div>
+  <div class="card accent" style="position:sticky;top:80px"><div class="card-head"><h3><svg class="icon"><use href="#i-plus"/></svg> Registrar consulta</h3></div>
+    <form method="post" action="/inventario/consultas"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="field"><label class="req">Canal</label><select name="channel" required><% Object.entries(cat.INQUIRY_CHANNELS).filter(function (e) { return e[0] !== 'web'; }).forEach(function (e) { %><option value="<%= e[0] %>"><%= e[1] %></option><% }) %></select></div>
+      <div class="field"><label>Producto</label><select name="product_id"><option value="">— General —</option><% productsList.forEach(function (p) { %><option value="<%= p.id %>"><%= p.code %> · <%= p.title %></option><% }) %></select></div>
+      <div class="field"><label class="req">Nombre</label><input type="text" name="name" required maxlength="120"></div>
+      <div class="field"><label>Teléfono</label><input type="tel" name="phone" maxlength="40"></div>
+      <div class="field"><label>Email</label><input type="email" name="email"></div>
+      <div class="field"><label class="req">Consulta</label><textarea name="message" required rows="3" maxlength="2000"></textarea></div>
+      <button class="btn btn-primary btn-block" type="submit">Registrar</button></form></div>
+</div></div>

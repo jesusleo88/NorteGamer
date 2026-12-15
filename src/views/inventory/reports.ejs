@@ -1,0 +1,40 @@
+<% const pct = function (bp) { return bp === null || bp === undefined ? '—' : (bp / 100).toFixed(1).replace('.', ',') + ' %'; };
+const maxM = Math.max.apply(null, r.monthly.map(function (m) { return m.gross; }).concat([1])); %>
+<div class="page-title"><div><h1><%= title %></h1><p>Período: <strong style="text-transform:capitalize"><%= r.period.label %></strong>. Ingreso propio = ventas de productos propios + comisiones. Lo que corresponde a propietarios de consignaciones no es ingreso del negocio.</p></div>
+  <form method="get" class="btn-row"><input type="month" name="mes" value="<%= r.period.ym %>" aria-label="Mes"><button class="btn btn-dark" type="submit">Ver</button></form></div>
+<div class="stats">
+  <div class="stat"><p class="label">Ventas del mes</p><div class="value" style="font-size:1.35rem"><%= r.p.sales %></div><div class="sub"><%= r.p.units %> unidades · <%= fmt.money(r.p.gross) %> facturado</div></div>
+  <div class="stat hl"><p class="label">Ingreso propio</p><div class="value" style="font-size:1.35rem"><%= fmt.money(r.p.income) %></div><div class="sub">productos <%= fmt.money(r.p.ownRevenue) %> + comisiones <%= fmt.money(r.p.commissions) %></div></div>
+  <div class="stat"><p class="label">Margen bruto</p><div class="value" style="font-size:1.35rem"><%= fmt.money(r.p.margin) %></div><div class="sub"><%= pct(r.p.marginBp) %> sobre ingreso propio<%= r.p.withoutCost ? ' · ' + r.p.withoutCost + ' ítem(s) sin costo cargado' : '' %></div></div>
+  <div class="stat"><p class="label">Cobrado en el mes</p><div class="value" style="font-size:1.35rem"><%= fmt.money(r.shopPaid) %></div><div class="sub">tienda · servicio técnico <%= fmt.money(r.servicePaid) %></div></div>
+</div>
+<div class="stats">
+  <div class="stat"><p class="label">Publicados</p><div class="value" style="font-size:1.35rem"><%= r.published %></div><div class="sub">vendidos totales: <%= (r.statusCount.vendido || 0) %></div></div>
+  <div class="stat"><p class="label">Stock disponible</p><div class="value" style="font-size:1.35rem"><%= r.stock.units %></div><div class="sub"><%= r.stock.products %> productos</div></div>
+  <div class="stat"><p class="label">Inventario propio (costo)</p><div class="value" style="font-size:1.35rem"><%= fmt.money(r.stock.ownCost) %></div><div class="sub">a precio de venta <%= fmt.money(r.stock.ownRetail) %></div></div>
+  <div class="stat"><p class="label">En consignación</p><div class="value" style="font-size:1.35rem"><%= r.stock.consignmentUnits %></div><div class="sub">valor publicado <%= fmt.money(r.stock.consignmentRetail) %></div></div>
+</div>
+<div class="card"><div class="card-head"><h2>Ventas por mes (últimos 12)</h2></div>
+  <div class="bar-col"><% r.monthly.forEach(function (m) { %><div class="b <%= m.ym === r.period.ym ? 'cur' : '' %>" title="<%= m.ym %>: <%= fmt.money(m.gross) %> · ingreso propio <%= fmt.money(m.income) %>"><span class="v" style="height:<%= Math.round(m.gross / maxM * 100) %>%"></span><%= m.ym.slice(5) %>/<%= m.ym.slice(2, 4) %></div><% }) %></div>
+  <div class="table-wrap"><table class="table responsive"><thead><tr><th>Mes</th><th class="num">Ventas</th><th class="num">Facturado</th><th class="num">Ingreso propio</th><th class="num">Margen</th></tr></thead><tbody>
+  <% r.monthly.slice().reverse().filter(function (m) { return m.sales; }).forEach(function (m) { %><tr><td data-label="Mes"><%= m.ym %></td><td class="num" data-label="Ventas"><%= m.sales %></td><td class="num" data-label="Facturado"><%= fmt.money(m.gross) %></td><td class="num" data-label="Ingreso"><%= fmt.money(m.income) %></td><td class="num" data-label="Margen"><%= fmt.money(m.margin) %> (<%= pct(m.marginBp) %>)</td></tr><% }) %>
+  </tbody></table></div></div>
+<div class="cols"><div>
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-handshake"/></svg> Consignaciones pendientes de liquidar</h2></div>
+    <p class="small">A pagar a propietarios: <strong><%= fmt.money(r.pendingOwner) %></strong> · comisiones del negocio: <strong><%= fmt.money(r.pendingCommission) %></strong></p>
+    <% if (!r.pendingCons.length) { %><div class="empty">Nada pendiente.</div><% } else { %><div class="table-wrap"><table class="table responsive"><thead><tr><th>Consignación</th><th>Propietario</th><th>Estado</th><th class="num">Propietario</th><th class="num">Comisión</th></tr></thead><tbody>
+    <% r.pendingCons.forEach(function (c) { %><tr><td class="primary" data-label="Consignación"><a class="row-link mono" href="/inventario/consignaciones/<%= c.id %>"><%= c.number %></a><div class="xsmall muted"><%= c.title %></div></td><td data-label="Propietario"><%= c.first_name %> <%= c.last_name %></td><td data-label="Estado"><span class="badge b-<%= cat.CONSIGNMENT_STATUSES[c.status].color %>"><%= cat.CONSIGNMENT_STATUSES[c.status].label %></span></td><td class="num" data-label="Propietario"><%= fmt.money(c.owner_amount_cents) %></td><td class="num" data-label="Comisión"><%= fmt.money(c.commission_cents) %></td></tr><% }) %></tbody></table></div><% } %>
+    <h3 style="margin-top:1rem">Liquidaciones del mes</h3>
+    <% if (!r.settlements.length) { %><p class="small muted">Sin liquidaciones en el período.</p><% } else { %><p class="small">Pagado a propietarios <strong><%= fmt.money(r.settledOwner) %></strong> · comisiones <strong><%= fmt.money(r.settledCommission) %></strong></p>
+    <ul class="small"><% r.settlements.forEach(function (s) { %><li><span class="mono"><%= s.number %></span> · <a href="/inventario/consignaciones/<%= s.cid %>"><%= s.consignment_number %></a> · <%= s.first_name %> <%= s.last_name %> · <%= fmt.money(s.owner_amount_cents) %> (<%= fmt.date(s.paid_at) %>)</li><% }) %></ul><% } %>
+    <p class="small muted">Consignaciones por estado: <% Object.entries(r.consStatus).forEach(function (e) { %><%= cat.CONSIGNMENT_STATUSES[e[0]].label %> <strong><%= e[1] %></strong> · <% }) %></p>
+  </div>
+  <div class="card"><div class="card-head"><h2>Ventas por vendedor (mes)</h2></div>
+    <% if (!r.bySeller.length) { %><div class="empty">Sin ventas en el período.</div><% } else { %><div class="table-wrap"><table class="table responsive"><thead><tr><th>Vendedor</th><th class="num">Ventas</th><th class="num">Facturado</th><th class="num">Ingreso propio</th></tr></thead><tbody>
+    <% r.bySeller.forEach(function (u) { %><tr><td data-label="Vendedor"><%= u.full_name %></td><td class="num" data-label="Ventas"><%= u.sales %></td><td class="num" data-label="Facturado"><%= fmt.money(u.gross) %></td><td class="num" data-label="Ingreso"><%= fmt.money(u.income) %></td></tr><% }) %></tbody></table></div><% } %></div>
+</div><div>
+  <div class="card"><div class="card-head"><h3>Más vendidos (12 meses)</h3></div>
+    <% if (!r.topSold.length) { %><p class="small muted">Sin ventas.</p><% } else { %><ol class="small"><% r.topSold.forEach(function (t) { %><li><a href="/inventario/productos/<%= t.product_id %>"><%= t.description %></a> — <%= t.units %> u. · <%= fmt.money(t.total) %></li><% }) %></ol><% } %></div>
+  <div class="card"><div class="card-head"><h3>Más consultados</h3></div>
+    <% if (!r.topConsulted.length) { %><p class="small muted">Sin consultas registradas.</p><% } else { %><ol class="small"><% r.topConsulted.forEach(function (t) { %><li><a href="/inventario/productos/<%= t.id %>"><%= t.title %></a> — <%= Number(t.inquiries_count) %> consultas · <%= t.whatsapp_clicks %> clics WhatsApp · <%= t.views_count %> visitas</li><% }) %></ol><% } %></div>
+</div></div>

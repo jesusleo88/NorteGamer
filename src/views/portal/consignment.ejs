@@ -1,0 +1,32 @@
+<% const st = cat.CONSIGNMENT_STATUSES[c.status]; %>
+<div class="container narrow" style="padding:1.4rem 1rem 3rem">
+  <div class="status-hero">
+    <div class="btn-row" style="justify-content:space-between"><span class="num">CONSIGNACIÓN <%= c.number %></span>
+      <form method="post" action="/mi-operacion/salir"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-sm btn-outline" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.3)" type="submit">Salir</button></form></div>
+    <h1><%= st.label %></h1><p><%= st.owner %></p>
+  </div>
+  <%- include('../partials/flash') %>
+  <div class="card" style="margin-top:1rem">
+    <div class="card-head"><h2><svg class="icon"><use href="#i-box"/></svg> Tu producto</h2><span class="mono small"><%= product.code %></span></div>
+    <dl class="kv kv-3"><div><dt>Producto</dt><dd><%= product.title %></dd></div><div><dt>Marca / modelo</dt><dd><%= [product.brand, product.model].filter(Boolean).join(' ') || '—' %></dd></div><div><dt>Recibido</dt><dd><%= fmt.date(c.received_at) %></dd></div></dl>
+    <% if (['publicado', 'reservado'].includes(c.status)) { %><p style="margin-top:1rem"><a class="btn btn-outline btn-sm" href="/tienda/p/<%= productSlug %>" target="_blank" rel="noopener">Ver la publicación</a></p><% } %>
+  </div>
+  <div class="card">
+    <div class="card-head"><h2><svg class="icon"><use href="#i-handshake"/></svg> Condiciones acordadas</h2></div>
+    <% if (!c.terms_ok) { %><p class="muted">Todavía no registramos las condiciones comerciales. Te contactaremos para acordarlas.</p>
+    <% } else { %>
+      <dl class="kv kv-3"><div><dt>Precio de publicación</dt><dd><%= fmt.money(c.list_price_cents) %></dd></div><div><dt>Precio mínimo acordado</dt><dd><%= fmt.money(c.agreed_price_cents) %></dd></div><div><dt>Comisión</dt><dd><%= c.commission_type === 'fijo' ? fmt.money(c.commission_fixed_cents) : (c.commission_rate_bp / 100).toLocaleString('es-AR') + ' %' %></dd></div><div><dt>Fecha límite</dt><dd><%= c.deadline_at.split('-').reverse().join('/') %></dd></div></dl>
+      <% if (c.owner_amount_cents) { %>
+        <div class="split-box" style="margin-top:1rem"><div><small>Precio de venta</small><span class="money-big"><%= fmt.money(c.sale_price_cents) %></span></div><div class="biz"><small>Te corresponde</small><span class="money-big"><%= fmt.money(c.owner_amount_cents) %></span></div></div>
+      <% } else if (c.expected) { %><p class="small muted" style="margin-top:.8rem">Si se vende al precio publicado te corresponden <strong><%= fmt.money(c.expected.owner) %></strong> (comisión del negocio: <%= fmt.money(c.expected.business) %>).</p><% } %>
+    <% } %>
+    <% if (settlement) { %><div class="alert alert-success" style="margin-top:1rem"><svg class="icon"><use href="#i-check"/></svg><div>Liquidación <strong><%= settlement.number %></strong>: te pagamos <strong><%= fmt.money(settlement.owner_amount_cents) %></strong> el <%= fmt.dateTime(settlement.paid_at) %> (<%= cat.PAYMENT_METHODS[settlement.method] %>).</div></div><% } %>
+  </div>
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-file"/></svg> Comprobantes</h2></div>
+    <% if (!docs.length) { %><div class="empty">Sin comprobantes.</div><% } %>
+    <div class="queue"><% docs.forEach(function (d) { %><a class="queue-item" href="/mi-operacion/documentos/<%= d.id %>.pdf" target="_blank" rel="noopener"><span class="q-ico"><svg class="icon"><use href="#i-file"/></svg></span><div class="q-body"><div class="q-title"><%= cat.SHOP_DOC_TYPES[d.type].label %></div><div class="q-sub mono"><%= d.code %> · <%= fmt.dateTime(d.created_at) %></div></div><svg class="icon"><use href="#i-download"/></svg></a><% }) %></div>
+  </div>
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-history"/></svg> Historial</h2></div>
+    <%- include('../partials/cons-timeline', { events: events, forOwner: true }) %>
+  </div>
+</div>

@@ -1,0 +1,37 @@
+<% const costs = can('product.costs'); const tot = {}; totals.forEach(function (t) { tot[t.ownership] = t; }); %>
+<div class="page-title"><div><h1><%= user.role === 'admin' ? 'Inventario' : 'Productos' %></h1><p><%= list.length %> producto(s)<% if (user.role === 'tecnico') { %> · podés registrar las pruebas realizadas en cada producto<% } %></p></div>
+  <div class="btn-row">
+    <% if (can('consignment.manage')) { %><a class="btn btn-outline" href="/inventario/consignaciones/nueva"><svg class="icon"><use href="#i-handshake"/></svg> Recibir consignación</a><% } %>
+    <% if (can('build.manage')) { %><a class="btn btn-outline" href="/inventario/pc-armadas/nueva"><svg class="icon"><use href="#i-tower"/></svg> PC armada</a><% } %>
+    <% if (can('product.manage')) { %><a class="btn btn-primary" href="/inventario/productos/nuevo"><svg class="icon"><use href="#i-plus"/></svg> Nuevo producto</a><% } %>
+    <% if (can('shopsale.create')) { %><a class="btn btn-dark" href="/inventario/ventas/nueva"><svg class="icon"><use href="#i-cart"/></svg> Registrar venta</a><% } %>
+  </div></div>
+<div class="stats">
+  <div class="stat hl"><p class="label">Unidades propias en stock</p><div class="value"><%= Number((tot.propio || {}).units || 0) %></div><div class="sub"><%= Number((tot.propio || {}).c || 0) %> productos activos</div></div>
+  <div class="stat"><p class="label">En consignación</p><div class="value"><%= Number((tot.consignacion || {}).units || 0) %></div><div class="sub">de terceros, a comisión</div></div>
+  <div class="stat"><p class="label">Publicados</p><div class="value"><%= list.filter(function (p) { return p.status === 'publicado'; }).length %></div><div class="sub">en este listado</div></div>
+  <div class="stat"><p class="label">Reservados</p><div class="value"><%= list.filter(function (p) { return p.status === 'reservado'; }).length %></div></div>
+</div>
+<form class="filters" method="get">
+  <input type="search" name="q" value="<%= f.q %>" placeholder="Buscar por código, nombre, marca, modelo o serie…" aria-label="Buscar">
+  <select name="categoria" aria-label="Categoría"><option value="">Todas las categorías</option><% Object.entries(cat.SHOP_CATEGORIES).forEach(function (e) { %><option value="<%= e[0] %>" <%= f.categoria === e[0] ? 'selected' : '' %>><%= e[1].label %></option><% }) %></select>
+  <select name="propiedad" aria-label="Propiedad"><option value="">Propios y consignación</option><option value="propio" <%= f.propiedad === 'propio' ? 'selected' : '' %>>Solo propios</option><option value="consignacion" <%= f.propiedad === 'consignacion' ? 'selected' : '' %>>Solo consignación</option></select>
+  <select name="estado" aria-label="Estado"><option value="">Activos</option><% Object.entries(cat.PRODUCT_STATUSES).forEach(function (e) { %><option value="<%= e[0] %>" <%= f.estado === e[0] ? 'selected' : '' %>><%= e[1].label %></option><% }) %></select>
+  <select name="vista" aria-label="Vista"><option value="">Sin vendidos ni bajas</option><option value="todos" <%= f.vista === 'todos' ? 'selected' : '' %>>Todo el historial</option></select>
+  <button class="btn btn-dark" type="submit"><svg class="icon"><use href="#i-search"/></svg> Filtrar</button>
+</form>
+<% if (!list.length) { %><div class="empty">No hay productos para mostrar.<% if (can('product.manage')) { %> <a href="/inventario/productos/nuevo">Cargá el primero</a>.<% } %></div><% } else { %>
+<div class="table-wrap"><table class="table responsive">
+  <thead><tr><th>Producto</th><th>Categoría</th><th>Estado</th><th>Propiedad</th><th class="num">Stock</th><th class="num">Precio</th><% if (costs) { %><th class="num">Costo</th><% } %><th>Publicación</th></tr></thead>
+  <tbody><% list.forEach(function (p) { const ps = cat.PRODUCT_STATUSES[p.status]; %>
+    <tr>
+      <td class="primary" data-label="Producto"><a class="cell-prod row-link" href="/inventario/productos/<%= p.id %>"><% if (p.photo_id) { %><img class="thumb-sm" src="/tienda/fotos/<%= p.photo_id %>?thumb=1" alt=""><% } else { %><span class="thumb-sm"></span><% } %><span><span class="mono xsmall muted"><%= p.code %></span><br><%= p.title %><% if (p.is_demo) { %> <span class="badge b-demo">DEMO</span><% } %></span></a></td>
+      <td data-label="Categoría"><%= cat.SHOP_CATEGORIES[p.category].label %><% if (p.kind === 'pc_armada') { %><br><span class="xsmall muted">PC armada</span><% } %></td>
+      <td data-label="Estado"><span class="cond cond-<%= p.condition %>"><%= cat.PRODUCT_CONDITIONS[p.condition].label %></span></td>
+      <td data-label="Propiedad"><span class="badge b-<%= cat.OWNERSHIP[p.ownership].color %>"><%= cat.OWNERSHIP[p.ownership].label %></span><% if (p.consignment_number && can('consignment.manage')) { %><br><span class="mono xsmall"><%= p.consignment_number %></span><% } %></td>
+      <td class="num" data-label="Stock"><%= p.stock_qty %><%= p.is_unique ? ' (única)' : '' %></td>
+      <td class="num" data-label="Precio"><%= p.price_cents ? fmt.money(p.price_cents) : '—' %></td>
+      <% if (costs) { %><td class="num" data-label="Costo"><%= p.cost_cents !== null ? fmt.money(p.cost_cents) : '—' %></td><% } %>
+      <td data-label="Publicación"><span class="badge b-<%= ps.color %>"><%= ps.label %></span></td>
+    </tr><% }) %></tbody>
+</table></div><% } %>

@@ -1,0 +1,91 @@
+<% const c = cat.SHOP_CATEGORIES[p.category] || {}; const cond = cat.PRODUCT_CONDITIONS[p.condition]; const sold = ['vendido', 'agotado'].includes(p.status); %>
+<div class="container">
+  <nav class="small" style="padding-top:1rem" aria-label="Ruta"><a href="/tienda">Tienda</a> › <a href="/tienda?categoria=<%= p.category %>"><%= c.label %></a></nav>
+  <div class="pdetail">
+    <div>
+      <div class="pgallery" data-gallery>
+        <div class="main-img"><% if (photos.length) { %><img data-main src="/tienda/fotos/<%= photos[0].id %>" alt="<%= p.title %>"><% } else { %><svg class="icon" style="width:60px;height:60px;color:var(--g400)"><use href="#i-<%= c.icon || 'box' %>"/></svg><% } %></div>
+        <% if (photos.length > 1) { %><div class="thumbs"><% photos.forEach(function (ph, i) { %><button type="button" class="<%= i === 0 ? 'on' : '' %>" data-src="/tienda/fotos/<%= ph.id %>" aria-label="Ver foto <%= i + 1 %>"><img src="/tienda/fotos/<%= ph.id %>?thumb=1" alt="" loading="lazy"></button><% }) %></div><% } %>
+        <p class="xsmall muted" style="margin-top:.4rem"><svg class="icon"><use href="#i-camera"/></svg> Fotos del producto publicado<%= p.is_demo ? ' (imágenes de demostración)' : '' %>.</p>
+      </div>
+
+      <% if (build) { %>
+      <div class="build-hero" style="margin-top:1.2rem">
+        <span class="eyebrow">&gt;_ pc armada por <%= brand.name.toLowerCase() %></span>
+        <h2 style="margin:.6rem 0 0">Componentes</h2>
+        <dl class="build-parts"><% parts.forEach(function (x) { %><div><dt><%= (cat.BUILD_SLOTS[x.slot] || {}).label %></dt><dd><%= x.quantity > 1 ? x.quantity + ' × ' : '' %><%= x.description %></dd></div><% }) %></dl>
+      </div>
+      <% } %>
+
+      <div class="card" style="margin-top:1.2rem">
+        <div class="card-head"><h2><svg class="icon"><use href="#i-list"/></svg> Características técnicas</h2></div>
+        <% if (p.specs.length) { %><table class="spec-table"><% p.specs.forEach(function (s) { %><tr><th scope="row"><%= s.label %></th><td><%= s.value %></td></tr><% }) %></table>
+        <% } else { %><p class="muted">Esta publicación no tiene ficha técnica detallada. Consultanos por cualquier dato.</p><% } %>
+        <% if (p.description) { %><h3 style="margin-top:1.2rem">Observaciones</h3><p style="white-space:pre-line"><%= p.description %></p><% } %>
+      </div>
+
+      <div class="card" id="pruebas">
+        <div class="card-head"><h2><svg class="icon"><use href="#i-clipboard"/></svg> Pruebas realizadas</h2></div>
+        <% if (!tests.length) { %><p class="muted">Este producto no tiene pruebas registradas por nuestro taller.</p>
+        <% } else { %><div class="test-list"><% tests.forEach(function (t) { %>
+          <div class="test-item <%= t.result %>"><svg class="icon"><use href="#i-<%= t.result === 'ok' ? 'check' : 'alert' %>"/></svg><div><strong><%= t.test_name %></strong> · <span class="badge b-<%= cat.TEST_RESULTS[t.result].color %>"><%= cat.TEST_RESULTS[t.result].label %></span><% if (t.details) { %><div class="small muted"><%= t.details %></div><% } %><div class="xsmall muted">Registrada el <%= fmt.dateTime(t.performed_at) %></div></div></div>
+        <% }) %></div><p class="xsmall muted" style="margin-top:.6rem">Solo se muestran pruebas registradas en nuestro sistema con fecha y responsable.</p><% } %>
+      </div>
+    </div>
+
+    <aside>
+      <div class="buybox">
+        <div class="btn-row" style="gap:.35rem">
+          <span class="cond cond-<%= p.condition %>"><%= cond.label %></span>
+          <% if (p.kind === 'pc_armada') { %><span class="cond flag-dark">Armada por nosotros</span><% } %>
+          <% if (p.is_demo) { %><span class="cond flag-demo">Publicación de demostración</span><% } %>
+        </div>
+        <h1><%= p.title %></h1>
+        <p class="muted small" style="margin:0"><%= [p.brand, p.model].filter(Boolean).join(' · ') %><%= p.brand || p.model ? ' · ' : '' %>Código <span class="mono"><%= p.code %></span></p>
+        <% if (!sold) { %><div class="bprice"><%= p.price_cents ? fmt.money(p.price_cents) : 'Consultar precio' %></div><% } %>
+        <% if (p.status === 'publicado' && p.available) { %><span class="avail ok">Disponible<%= !p.is_unique && p.stock_qty > 1 ? ' · ' + p.stock_qty + ' unidades' : '' %></span>
+        <% } else if (p.status === 'reservado') { %><span class="avail res">Reservado · podés consultar por si se libera</span>
+        <% } else { %><span class="avail no"><%= p.status === 'agotado' ? 'Sin stock por el momento' : 'Vendido' %></span><% } %>
+
+        <dl class="facts">
+          <div><dt>Estado</dt><dd><%= cond.label %></dd></div>
+          <div><dt>Tiempo de uso</dt><dd><%= p.usage_time || (p.condition === 'nuevo' ? 'Sin uso' : 'No informado') %></dd></div>
+          <div><dt>Garantía</dt><dd><%= p.warranty || 'Consultar' %></dd></div>
+          <div><dt>Pruebas</dt><dd><%= tests.length ? tests.length + ' registrada(s)' : 'Sin registro' %></dd></div>
+        </dl>
+        <p class="small muted"><%= cond.desc %></p>
+
+        <% if (!sold) { %>
+        <div class="stack">
+          <% if (wa) { %><a class="btn btn-wa btn-lg btn-block" href="/tienda/p/<%= p.slug %>/whatsapp" rel="nofollow noopener" target="_blank"><svg class="icon"><use href="#i-whatsapp"/></svg> Consultar por WhatsApp</a><% } %>
+          <a class="btn btn-primary btn-lg btn-block" href="#consulta"><svg class="icon"><use href="#i-chat"/></svg> Dejar una consulta</a>
+        </div>
+        <% } else { %><a class="btn btn-outline btn-block" href="/tienda?categoria=<%= p.category %>">Ver productos similares disponibles</a><% } %>
+        <a class="btn btn-ghost btn-sm btn-block" href="/tienda/p/<%= p.slug %>/ficha.pdf" target="_blank" rel="noopener" style="margin-top:.5rem"><svg class="icon"><use href="#i-download"/></svg> Descargar ficha (PDF)</a>
+        <% if (p.sale_conditions) { %><hr class="divider"><h3 class="small">Condiciones de venta</h3><p class="small muted" style="white-space:pre-line"><%= p.sale_conditions %></p><% } %>
+      </div>
+
+      <% if (!sold) { %>
+      <div class="card accent" id="consulta" style="margin-top:1rem">
+        <h2>Consultá por este producto</h2>
+        <% if (sent) { %><div class="alert alert-success"><svg class="icon"><use href="#i-check"/></svg><div>¡Recibimos tu consulta! Te respondemos a la brevedad.</div></div><% } %>
+        <%- include('../partials/flash') %>
+        <form method="post" action="/tienda/p/<%= p.slug %>/consulta">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="honeypot" aria-hidden="true"><label>No completar <input type="text" name="website" tabindex="-1" autocomplete="off"></label></div>
+          <div class="field"><label class="req" for="qn">Nombre</label><input id="qn" type="text" name="name" required maxlength="120" autocomplete="name" value="<%= old.name || '' %>"></div>
+          <div class="grid-2"><div class="field"><label for="qp">Teléfono / WhatsApp</label><input id="qp" type="tel" name="phone" autocomplete="tel" value="<%= old.phone || '' %>"></div>
+          <div class="field"><label for="qe">Email</label><input id="qe" type="email" name="email" autocomplete="email" value="<%= old.email || '' %>"></div></div>
+          <div class="field"><label class="req" for="qm">Consulta</label><textarea id="qm" name="message" required minlength="5" maxlength="2000" style="min-height:90px"><%= old.message || '¿Sigue disponible? Me interesa.' %></textarea></div>
+          <label class="check field"><input type="checkbox" name="privacy_consent" required> <span>Acepto que usen mis datos para responder esta consulta (<a href="/privacidad" target="_blank">privacidad</a>).</span></label>
+          <button class="btn btn-dark btn-block" type="submit">Enviar consulta</button>
+        </form>
+      </div>
+      <% } %>
+    </aside>
+  </div>
+
+  <% if (related.length) { %>
+  <section class="shop-section"><div class="shop-toolbar"><h2>También en <%= c.label %></h2></div><div class="product-grid wide"><% related.forEach(function (r) { %><%- include('_card', { p: r }) %><% }) %></div></section>
+  <% } %>
+</div>

@@ -16,13 +16,34 @@ const { audit, actorFromReq } = require('../lib/audit');
 const { notFound, conflict, badRequest } = require('../lib/errors');
 const { addHistory } = require('../services/workflow');
 const { DECLARATIONS } = require('../services/documents');
+const consignments = require('../services/shop/consignments');
+const shopSales = require('../services/shop/sales');
+const { getShopDoc } = require('../services/shop/documents');
+const { renderShopDocument } = require('../lib/shopPdf');
 
 router.get('/seguimiento', (req, res) => {
   if (req.session.clientTicketId) return res.redirect('/mi-ticket');
+  if (req.session.clientOp) return res.redirect('/mi-operacion');
   res.render('portal/login', { title: 'Seguí tu reparación', bodyClass: 'public', number: req.query.ticket || '' });
 });
 
 router.post('/seguimiento', portalLimiter, ah(async (req, res) => {
+  // Operaciones de la tienda: consignaciones (CS-) y compras (VT-)
+  const opNumber = String(req.body.number || '').trim().toUpperCase();
+  if (/^(CS|VT)-/.test(opNumber)) {
+    const type = opNumber.startsWith('CS') ? 'consignacion' : 'venta';
+    const op = type === 'consignacion' ? await consignments.verifyOwnerAccess(opNumber, req.body.access_code) : await shopSales.verifyBuyerAccess(opNumber, req.body.access_code);
+    if (!op) {
+      await audit({ type: 'anonimo', label: 'Portal', ip: req.ip }, 'portal.acceso_fallido', { details: { number: opNumber.slice(0, 20) } });
+      req.flash('error', 'El número de operación o el código de acceso no son correctos.');
+      return res.redirect(303, '/seguimiento');
+    }
+    await new Promise((r, j) => req.session.regenerate((e) => (e ? j(e) : r())));
+    req.session.clientOp = { type, id: op.id };
+    req.session.cookie.maxAge = 2 * 3600 * 1000;
+    await audit({ type: 'cliente', label: type === 'consignacion' ? 'Propietario (portal)' : 'Comprador (portal)', ip: req.ip }, 'portal.acceso_operacion', { entity: type === 'consignacion' ? 'consignment' : 'shop_sale', entityId: op.id });
+    return res.redirect(303, '/mi-operacion');
+  }
   const t = await tickets.verifyClientAccess(req.body.number, req.body.access_code);
   if (!t) {
     await audit({ type: 'anonimo', label: 'Portal', ip: req.ip }, 'portal.acceso_fallido', { details: { number: String(req.body.number || '').slice(0, 20) } });
@@ -34,6 +55,29 @@ router.post('/seguimiento', portalLimiter, ah(async (req, res) => {
   req.session.cookie.maxAge = 2 * 3600 * 1000;
   await audit({ type: 'cliente', label: 'Cliente (portal)', ip: req.ip }, 'portal.acceso', { ticketId: t.id });
   res.redirect(303, '/mi-ticket');
+}));
+
+// ── Operaciones de la tienda (propietario de una consignación o comprador) ──
+router.post('/mi-operacion/salir', (req, res) => req.session.destroy(() => res.redirect(303, '/seguimiento')));
+function requireOp(req, res, next) {
+  if (!req.session.clientOp) return req.method === 'GET' ? res.redirect('/seguimiento') : next(notFound());
+  next();
+}
+router.get('/mi-operacion', requireOp, ah(async (req, res) => {
+  const op = req.session.clientOp;
+  if (op.type === 'consignacion') {
+    const d = await consignments.getConsignment(op.id);
+    const docs = d.docs.filter((x) => x.status === 'emitido');
+    return res.render('portal/consignment', { title: `Consignación ${d.c.number}`, bodyClass: 'public', c: d.c, product: d.product, productSlug: require('../services/shop/core').productSlug(d.product), events: d.events.filter((e) => e.visible_to_owner), docs, settlement: d.settlement });
+  }
+  const d = await shopSales.getSale(op.id);
+  res.render('portal/purchase', { title: `Compra ${d.s.number}`, bodyClass: 'public', s: d.s, items: d.items, payments: d.payments.filter((p) => p.status === 'registrado'), docs: d.docs.filter((x) => x.status === 'emitido') });
+}));
+router.get('/mi-operacion/documentos/:docId.pdf', requireOp, ah(async (req, res) => {
+  const op = req.session.clientOp;
+  const d = await getShopDoc(op.type, op.id, Number(req.params.docId));
+  if (d.status !== 'emitido') throw notFound();
+  res.type('application/pdf').set('Content-Disposition', `inline; filename="${d.code}.pdf"`).send(await renderShopDocument(d));
 }));
 
 router.post('/mi-ticket/salir', (req, res) => req.session.destroy(() => res.redirect(303, '/seguimiento')));

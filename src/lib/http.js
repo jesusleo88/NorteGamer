@@ -19,4 +19,4 @@ const loginLimiter = limiter(15, 10, 'Demasiados intentos de ingreso. Esperá 15
 const portalLimiter = limiter(15, 15, 'Demasiados intentos de acceso. Esperá 15 minutos.');
 const requestLimiter = limiter(60, 20, 'Recibimos demasiadas solicitudes desde tu conexión. Intentá más tarde.');
 
-module.exports = { ah, loginLimiter, portalLimiter, requestLimiter };
+module.exports = { ah, limiter, loginLimiter, portalLimiter, requestLimiter };

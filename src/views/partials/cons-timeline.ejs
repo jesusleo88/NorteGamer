@@ -1,0 +1,11 @@
+<% if (!events.length) { %><div class="empty">Sin movimientos todavía.</div><% } else { %>
+<ol class="timeline">
+  <% events.slice().reverse().forEach(function (e) { const st = cat.CONSIGNMENT_STATUSES[e.to_status] || { label: e.to_status, color: 'slate' }; %>
+  <li class="tl-item"><span class="tl-dot"></span>
+    <div class="tl-head"><span class="tl-title"><%= cat.CONSIGNMENT_EVENTS[e.event] || st.label %></span><% if (e.from_status !== e.to_status) { %><span class="badge b-<%= st.color %>"><%= st.label %></span><% } %></div>
+    <div class="tl-meta"><span><svg class="icon"><use href="#i-clock"/></svg> <%= fmt.date(e.created_at) %> · <%= fmt.time(e.created_at) %> h</span><% if (!locals.forOwner) { %><span><svg class="icon"><use href="#i-user"/></svg> <%= e.actor_label %></span><% } %></div>
+    <% if (e.notes) { %><div class="tl-notes"><%= e.notes %></div><% } %>
+  </li>
+  <% }) %>
+</ol>
+<% } %>

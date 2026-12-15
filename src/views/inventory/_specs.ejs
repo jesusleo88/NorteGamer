@@ -1,0 +1,12 @@
+<%# specs: array {label,value}; category para sugerencias %>
+<div data-rows>
+  <div class="rows">
+    <% const rowsS = (specs && specs.length) ? specs : [{ label: '', value: '' }]; rowsS.forEach(function (s, i) { %>
+    <div class="row-item row-grid c3"><div class="field"><label class="small">Característica</label><input type="text" name="specs[<%= i %>][label]" value="<%= s.label %>" maxlength="60" list="spec-labels"></div><div class="field"><label class="small">Detalle</label><input type="text" name="specs[<%= i %>][value]" value="<%= s.value %>" maxlength="200"></div><button class="btn btn-ghost btn-sm" type="button" data-remove-row aria-label="Quitar"><svg class="icon"><use href="#i-x"/></svg></button></div>
+    <% }) %>
+  </div>
+  <template><div class="row-item row-grid c3"><div class="field"><label class="small">Característica</label><input type="text" name="specs[__i__][label]" maxlength="60" list="spec-labels"></div><div class="field"><label class="small">Detalle</label><input type="text" name="specs[__i__][value]" maxlength="200"></div><button class="btn btn-ghost btn-sm" type="button" data-remove-row aria-label="Quitar"><svg class="icon"><use href="#i-x"/></svg></button></div></template>
+  <button class="btn btn-outline btn-sm" type="button" data-add-row><svg class="icon"><use href="#i-plus"/></svg> Agregar característica</button>
+  <datalist id="spec-labels"><% const seen = {}; Object.values(cat.SHOP_CATEGORIES).forEach(function (c) { c.specs.forEach(function (l) { if (!seen[l]) { seen[l] = 1; %><option value="<%= l %>"><% } }); }); %></datalist>
+  <p class="hint">Cargá solo datos verificados. Nada se completa automáticamente: lo que no cargues no se publica.</p>
+</div>

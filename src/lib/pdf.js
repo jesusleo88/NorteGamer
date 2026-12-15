@@ -28,7 +28,7 @@ function header(doc, c) {
   doc.font('Helvetica').fontSize(8).fillColor('#C9CBD0').text([c.brand.address, c.brand.phone, c.brand.email].filter(Boolean).join('  ·  ') || 'Servicio técnico de computadoras', M + 46, 44, { width: 260 });
   doc.font('Helvetica-Bold').fontSize(13).fillColor('#fff').text(c.document.label.toUpperCase(), 300, 22, { width: doc.page.width - 300 - M, align: 'right' });
   doc.font('Helvetica').fontSize(9).fillColor('#C9CBD0').text(`${c.document.code}  ·  Emitido ${dateTime(c.document.issued_at)}`, 300, 42, { width: doc.page.width - 300 - M, align: 'right' });
-  doc.text(`Ticket ${c.ticket.number}`, 300, 55, { width: doc.page.width - 300 - M, align: 'right' });
+  doc.text(c.ticket ? `Ticket ${c.ticket.number}` : (c.ref_label || ''), 300, 55, { width: doc.page.width - 300 - M, align: 'right' });
   doc.y = 100; doc.x = M;
 }
 
@@ -179,7 +179,7 @@ function footer(doc, meta, c) {
     doc.font('Helvetica').fontSize(7).fillColor(C.gray)
       .text(`${meta.code} · Versión ${meta.version} · Huella SHA-256 del contenido: ${meta.content_hash}`, M, y, { width: W(doc) - 60, lineBreak: false });
     doc.text(`Página ${i + 1} de ${range.count}`, doc.page.width - M - 60, y, { width: 60, align: 'right', lineBreak: false });
-    if (c.ticket.is_demo) {
+    if ((c.ticket && c.ticket.is_demo) || c.is_demo) {
       doc.save().rotate(-35, { origin: [doc.page.width / 2, doc.page.height / 2] }).font('Helvetica-Bold').fontSize(70).fillColor(C.red).opacity(0.08)
         .text('DEMOSTRACIÓN', 0, doc.page.height / 2 - 40, { width: doc.page.width, align: 'center', lineBreak: false }).restore();
     }
@@ -309,4 +309,4 @@ async function renderDocument(meta, content, { draft = false } = {}) {
   return done;
 }
 
-module.exports = { renderDocument };
+module.exports = { renderDocument, helpers: { createDoc, header, sectionTitle, keyValues, paragraph, table, totalsBox, footer, ensure, W, C, M } };

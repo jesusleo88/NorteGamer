@@ -84,4 +84,67 @@
 
   // Copiar al portapapeles
   $$('[data-copy]').forEach((b) => b.addEventListener('click', () => { navigator.clipboard && navigator.clipboard.writeText(b.dataset.copy).then(() => { const t = b.textContent; b.textContent = 'Copiado ✓'; setTimeout(() => { b.textContent = t; }, 1500); }); }));
+
+  // ── Tienda (Etapa 2) ──
+  $$('[data-autosubmit]').forEach((el) => el.addEventListener('change', () => el.form.submit()));
+  if (window.matchMedia('(max-width: 979px)').matches) $$('details[data-collapse-mobile]').forEach((d) => d.removeAttribute('open'));
+
+  // Galería de la ficha de producto
+  $$('[data-gallery]').forEach((g) => {
+    const main = $('[data-main]', g);
+    $$('[data-src]', g).forEach((b) => b.addEventListener('click', () => { main.src = b.dataset.src; $$('[data-src]', g).forEach((x) => x.classList.toggle('on', x === b)); }));
+  });
+
+  // Calculadoras en vivo (consignación, PC armada, venta): data-calc="tipo"
+  const money = (n) => ars.format(n);
+  const num = (el) => (el ? parseMoney(el.value) : 0);
+  $$('[data-calc="consignacion"]').forEach((form) => {
+    const out = $('[data-calc-out]', form); if (!out) return;
+    const run = () => {
+      const list = num($('[name=list_price]', form)); const agreed = num($('[name=agreed_price]', form));
+      const type = ($('[name=commission_type]', form) || {}).value;
+      let com = 0;
+      if (type === 'fijo') com = Math.min(num($('[name=commission_fixed]', form)), list);
+      else { const r = parseFloat(String(($('[name=commission_rate]', form) || {}).value || '').replace(',', '.')) || 0; com = Math.round(list * r) / 100; }
+      out.innerHTML = list ? `<div><span>Venta al precio publicado</span><b>${money(list)}</b></div><div><span>Comisión del negocio</span><b>${money(com)}</b></div><div class="total"><span>Para el propietario</span><b>${money(list - com)}</b></div>${agreed && list < agreed ? '<div class="neg"><span>El precio de publicación es menor que el mínimo acordado</span></div>' : ''}` : '<div class="muted">Completá los importes para ver el reparto.</div>';
+    };
+    form.addEventListener('input', run); form.addEventListener('change', run); run();
+  });
+  $$('[data-calc="armado"]').forEach((form) => {
+    const out = $('[data-calc-out]', form);
+    const run = () => {
+      let parts = 0;
+      $$('.row-item', form).forEach((r) => {
+        const sel = $('select[name$="[product_id]"]', r); const opt = sel && sel.selectedOptions[0];
+        const qty = parseInt(($('[name$="[quantity]"]', r) || {}).value || '1', 10) || 1;
+        if (opt && opt.value) parts += (parseFloat(opt.dataset.cost || '0') / 100) * (opt.dataset.unique === '1' ? 1 : qty);
+        else parts += num($('[name$="[cost]"]', r)) * qty;
+      });
+      const labor = num($('[name=labor]', form)); const other = num($('[name=other_costs]', form)); const price = num($('[name=price]', form));
+      const cost = parts + labor + other; const profit = price - cost;
+      out.innerHTML = `<div><span>Componentes</span><b>${money(parts)}</b></div><div><span>Mano de obra</span><b>${money(labor)}</b></div><div><span>Otros costos</span><b>${money(other)}</b></div><div class="total"><span>Costo total</span><b>${money(cost)}</b></div>` +
+        (price ? `<div><span>Precio de venta</span><b>${money(price)}</b></div><div class="${profit >= 0 ? 'pos' : 'neg'}"><span>Ganancia estimada</span><b>${money(profit)}</b></div><div class="${profit >= 0 ? 'pos' : 'neg'}"><span>Margen sobre el precio</span><b>${(profit / price * 100).toFixed(1).replace('.', ',')} %</b></div>` : '<div class="muted">Cargá el precio para ver ganancia y margen.</div>');
+    };
+    form.addEventListener('input', run); form.addEventListener('change', run); run();
+  });
+  $$('[data-calc="venta"]').forEach((form) => {
+    const out = $('[data-calc-out]', form);
+    const run = () => {
+      let total = 0; let warn = '';
+      $$('.row-item', form).forEach((r) => {
+        const sel = $('select[name$="[product_id]"]', r); const opt = sel && sel.selectedOptions[0]; if (!opt || !opt.value) return;
+        const unique = opt.dataset.unique === '1';
+        const qtyEl = $('[name$="[quantity]"]', r); if (qtyEl) { qtyEl.disabled = unique; if (unique) qtyEl.value = 1; }
+        const priceEl = $('[name$="[unit_price]"]', r); if (priceEl && !priceEl.value && opt.dataset.price) priceEl.placeholder = money(parseFloat(opt.dataset.price) / 100);
+        const unit = priceEl && priceEl.value ? num(priceEl) : (parseFloat(opt.dataset.price || '0') / 100);
+        const line = unit * (unique ? 1 : (parseInt(qtyEl && qtyEl.value, 10) || 1)) - num($('[name$="[discount]"]', r));
+        total += line;
+        const auth = $('[data-auth]', r); const agreed = parseFloat(opt.dataset.agreed || '0') / 100;
+        if (auth) auth.classList.toggle('hidden', !(agreed && line < agreed));
+        if (agreed && line < agreed) warn = '<div class="neg"><span>Hay una consignación por debajo del precio mínimo acordado: registrá la autorización del propietario.</span></div>';
+      });
+      out.innerHTML = `<div class="total"><span>Total de la venta</span><b>${money(total)}</b></div>${warn}`;
+    };
+    form.addEventListener('input', run); form.addEventListener('change', run); run();
+  });
 })();

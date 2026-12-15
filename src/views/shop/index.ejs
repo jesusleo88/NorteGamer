@@ -1,0 +1,73 @@
+<% const qs = function (over) { const o = Object.assign({}, f, over); return '?' + Object.keys(o).filter(function (k) { return o[k]; }).map(function (k) { return encodeURIComponent(k) + '=' + encodeURIComponent(o[k]); }).join('&'); }; %>
+<section class="shop-head">
+  <div class="container">
+    <span class="eyebrow">&gt;_ tienda · componentes · pc gamer</span>
+    <h1><%= f.vista === 'vendidos' ? 'Productos vendidos' : (cat.SHOP_CATEGORIES[f.categoria] ? cat.SHOP_CATEGORIES[f.categoria].label : 'Componentes y PC, revisados por técnicos') %></h1>
+    <p>Nuevos, usados y reacondicionados. Cada publicación indica su estado real, las pruebas registradas y la garantía. Fotos del producto que comprás.</p>
+    <form class="shop-search" method="get" action="/tienda" role="search">
+      <% if (f.categoria) { %><input type="hidden" name="categoria" value="<%= f.categoria %>"><% } %>
+      <input type="search" name="q" value="<%= f.q %>" placeholder="Buscar: RTX 3060, Ryzen 5, 16 GB DDR4…" aria-label="Buscar productos">
+      <button class="btn btn-primary" type="submit"><svg class="icon"><use href="#i-search"/></svg><span class="sr-only">Buscar</span></button>
+    </form>
+  </div>
+</section>
+<div class="container">
+  <nav class="cat-strip" aria-label="Categorías">
+    <a href="/tienda" class="<%= !f.categoria && f.vista !== 'vendidos' ? 'on' : '' %>"><svg class="icon"><use href="#i-store"/></svg>Todo</a>
+    <% Object.entries(cat.SHOP_CATEGORIES).forEach(function (e) { %>
+      <a href="/tienda?categoria=<%= e[0] %>" class="<%= f.categoria === e[0] ? 'on' : '' %>"><svg class="icon"><use href="#i-<%= e[1].icon %>"/></svg><%= e[1].label %><% if (facets.cats[e[0]]) { %> <small><%= facets.cats[e[0]] %></small><% } %></a>
+    <% }) %>
+  </nav>
+
+  <div class="shop-layout">
+    <details class="shop-filters-m" open data-collapse-mobile>
+      <summary class="btn btn-outline btn-block"><svg class="icon"><use href="#i-list"/></svg> Filtros y orden</summary>
+      <div class="shop-filters shop-filters-body">
+        <form method="get" action="/tienda">
+          <% if (f.q) { %><input type="hidden" name="q" value="<%= f.q %>"><% } %>
+          <% if (f.vista) { %><input type="hidden" name="vista" value="<%= f.vista %>"><% } %>
+          <h3>Categoría</h3>
+          <select name="categoria" aria-label="Categoría"><option value="">Todas</option><% Object.entries(cat.SHOP_CATEGORIES).forEach(function (e) { %><option value="<%= e[0] %>" <%= f.categoria === e[0] ? 'selected' : '' %>><%= e[1].label %></option><% }) %></select>
+          <h3>Estado</h3>
+          <select name="condicion" aria-label="Estado"><option value="">Nuevo, usado o reacondicionado</option><% Object.entries(cat.PRODUCT_CONDITIONS).forEach(function (e) { %><option value="<%= e[0] %>" <%= f.condicion === e[0] ? 'selected' : '' %>><%= e[1].label %></option><% }) %></select>
+          <h3>Marca</h3>
+          <select name="marca" aria-label="Marca"><option value="">Todas las marcas</option><% facets.brands.forEach(function (b) { %><option value="<%= b.name %>" <%= f.marca.toLowerCase() === b.name.toLowerCase() ? 'selected' : '' %>><%= b.name %> (<%= b.count %>)</option><% }) %></select>
+          <h3>Precio ($)</h3>
+          <div class="price-row"><input type="text" inputmode="numeric" name="min" value="<%= f.min %>" placeholder="Mínimo" aria-label="Precio mínimo"><input type="text" inputmode="numeric" name="max" value="<%= f.max %>" placeholder="Máximo" aria-label="Precio máximo"></div>
+          <h3>Ordenar</h3>
+          <select name="orden" aria-label="Ordenar"><option value="">Destacados y recientes</option><option value="precio_asc" <%= f.orden === 'precio_asc' ? 'selected' : '' %>>Precio: menor a mayor</option><option value="precio_desc" <%= f.orden === 'precio_desc' ? 'selected' : '' %>>Precio: mayor a menor</option></select>
+          <button class="btn btn-dark btn-block" type="submit" style="margin-top:1rem">Aplicar filtros</button>
+          <% if (filtered) { %><a class="btn btn-ghost btn-block" href="/tienda" style="margin-top:.4rem">Limpiar filtros</a><% } %>
+        </form>
+        <h3>Ver</h3>
+        <a class="opt <%= f.vista !== 'vendidos' ? 'on' : '' %>" href="<%= qs({ vista: '' }) %>">Disponibles</a>
+        <a class="opt <%= f.vista === 'vendidos' ? 'on' : '' %>" href="<%= qs({ vista: 'vendidos' }) %>">Vendidos <small><%= facets.soldCount %></small></a>
+      </div>
+    </details>
+
+    <div>
+      <% if (home && home.featured.length) { %>
+      <section class="shop-section"><div class="shop-toolbar"><h2><svg class="icon" style="color:var(--red)"><use href="#i-star"/></svg> Destacados</h2></div>
+        <div class="product-grid wide"><% home.featured.forEach(function (p) { %><%- include('_card', { p: p }) %><% }) %></div></section>
+      <% } %>
+      <% if (home && home.recent.length) { %>
+      <section class="shop-section"><div class="shop-toolbar"><h2><svg class="icon" style="color:var(--red)"><use href="#i-clock"/></svg> Recién publicados</h2></div>
+        <div class="product-grid wide"><% home.recent.forEach(function (p) { %><%- include('_card', { p: p }) %><% }) %></div></section>
+      <% } %>
+      <% if (filtered || !home || (!home.featured.length && !home.recent.length)) { %>
+      <section class="shop-section">
+        <div class="shop-toolbar"><h2><%= list.length %> <%= f.vista === 'vendidos' ? 'producto(s) vendido(s)' : 'producto(s)' %><%= f.q ? ' para “' + f.q + '”' : '' %></h2>
+          <form method="get" action="/tienda"><% Object.keys(f).forEach(function (k) { if (k !== 'orden' && f[k]) { %><input type="hidden" name="<%= k %>" value="<%= f[k] %>"><% } }) %>
+            <select name="orden" aria-label="Ordenar" data-autosubmit><option value="">Destacados y recientes</option><option value="precio_asc" <%= f.orden === 'precio_asc' ? 'selected' : '' %>>Menor precio</option><option value="precio_desc" <%= f.orden === 'precio_desc' ? 'selected' : '' %>>Mayor precio</option></select><noscript><button class="btn btn-sm btn-dark">Ordenar</button></noscript></form></div>
+        <% if (!list.length) { %><div class="empty">No encontramos productos con esos filtros. <a href="/tienda">Ver toda la tienda</a> o <a href="/solicitar?servicio=armado_upgrade">pedinos un presupuesto a medida</a>.</div>
+        <% } else { %><div class="product-grid wide"><% list.forEach(function (p) { %><%- include('_card', { p: p }) %><% }) %></div><% } %>
+      </section>
+      <% } %>
+      <% if (home && home.sold.length) { %>
+      <section class="shop-section"><div class="shop-toolbar"><h2><svg class="icon" style="color:var(--red)"><use href="#i-check"/></svg> Vendidos recientemente</h2><a class="btn btn-ghost btn-sm" href="/tienda?vista=vendidos">Ver todos</a></div>
+        <div class="product-grid wide"><% home.sold.forEach(function (p) { %><%- include('_card', { p: p }) %><% }) %></div></section>
+      <% } %>
+      <div class="cta-band"><div><h2>¿Buscás una PC a medida?</h2><p style="margin:.3rem 0 0;opacity:.9">Te armamos una configuración según tu presupuesto y uso.</p></div><a class="btn btn-dark btn-lg" href="/solicitar?servicio=armado_upgrade">Pedir presupuesto <svg class="icon"><use href="#i-arrow"/></svg></a></div>
+    </div>
+  </div>
+</div>

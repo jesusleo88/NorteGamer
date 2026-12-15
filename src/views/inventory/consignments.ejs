@@ -1,0 +1,14 @@
+<div class="page-title"><div><h1>Consignaciones</h1><p><%= list.length %> resultado(s)</p></div><a class="btn btn-primary" href="/inventario/consignaciones/nueva"><svg class="icon"><use href="#i-plus"/></svg> Recibir producto</a></div>
+<div class="chips" style="margin-bottom:.8rem"><a href="/inventario/consignaciones" class="<%= !f.estado && f.vista !== 'todas' ? 'on' : '' %>">Abiertas</a><% Object.entries(cat.CONSIGNMENT_STATUSES).forEach(function (e) { %><a href="?estado=<%= e[0] %>" class="<%= f.estado === e[0] ? 'on' : '' %>"><%= e[1].label %></a><% }) %><a href="?vista=todas" class="<%= f.vista === 'todas' ? 'on' : '' %>">Todas</a></div>
+<form class="filters" method="get"><input type="search" name="q" value="<%= f.q %>" placeholder="Buscar por número, producto o propietario…" aria-label="Buscar"><button class="btn btn-dark" type="submit"><svg class="icon"><use href="#i-search"/></svg> Buscar</button></form>
+<% if (!list.length) { %><div class="empty">No hay consignaciones para mostrar.</div><% } else { %>
+<div class="table-wrap"><table class="table responsive"><thead><tr><th>Número</th><th>Producto</th><th>Propietario</th><th>Estado</th><th class="num">Publicación</th><th class="num">Al propietario</th><th>Vence</th></tr></thead><tbody>
+<% list.forEach(function (c) { const st = cat.CONSIGNMENT_STATUSES[c.status]; %><tr>
+  <td class="primary" data-label="Número"><a class="row-link mono" href="/inventario/consignaciones/<%= c.id %>"><%= c.number %></a><% if (c.is_demo) { %> <span class="badge b-demo">DEMO</span><% } %></td>
+  <td data-label="Producto"><%= c.title %><br><span class="mono xsmall muted"><%= c.code %></span></td>
+  <td data-label="Propietario"><%= c.first_name %> <%= c.last_name %></td>
+  <td data-label="Estado"><span class="badge b-<%= st.color %>"><%= st.label %></span><% if (c.overdue) { %> <span class="badge b-red">Vencida</span><% } %></td>
+  <td class="num" data-label="Publicación"><%= c.list_price_cents ? fmt.money(c.list_price_cents) : 'Sin condiciones' %></td>
+  <td class="num" data-label="Al propietario"><%= c.owner_amount_cents ? fmt.money(c.owner_amount_cents) : '—' %></td>
+  <td data-label="Vence"><%= c.deadline_at ? c.deadline_at.split('-').reverse().join('/') : '—' %></td>
+</tr><% }) %></tbody></table></div><% } %>

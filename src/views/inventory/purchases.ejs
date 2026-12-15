@@ -1,0 +1,20 @@
+<div class="page-title"><div><h1><%= title %></h1><p>Reposición de productos con stock (no únicos). Las unidades únicas (usados, reacondicionados) registran su costo al cargarse como producto nuevo.</p></div><a class="btn btn-outline" href="/inventario/productos/nuevo"><svg class="icon"><use href="#i-plus"/></svg> Nuevo producto</a></div>
+<div class="cols"><div>
+<% if (!list.length) { %><div class="empty">Todavía no hay compras registradas.</div><% } else { %>
+<div class="table-wrap"><table class="table responsive"><thead><tr><th>Fecha</th><th>Producto</th><th>Proveedor</th><th>Comprobante</th><th class="num">Cant.</th><th class="num">Unitario</th><th class="num">Total</th></tr></thead><tbody>
+<% list.forEach(function (c) { %><tr><td data-label="Fecha"><%= fmt.date(c.purchased_at) %></td><td class="primary" data-label="Producto"><a class="row-link" href="/inventario/productos/<%= c.product_id %>"><span class="mono"><%= c.code %></span> <%= c.title %></a></td><td data-label="Proveedor"><%= c.supplier %><%= c.supplier_doc ? ' (' + c.supplier_doc + ')' : '' %></td><td data-label="Comprobante"><%= c.invoice_ref || '—' %></td><td class="num" data-label="Cant."><%= c.quantity %></td><td class="num" data-label="Unitario"><%= fmt.money(c.unit_cost_cents) %></td><td class="num" data-label="Total"><strong><%= fmt.money(c.total_cents) %></strong></td></tr><% }) %>
+</tbody></table></div><% } %>
+</div><div>
+  <div class="card accent"><div class="card-head"><h3><svg class="icon"><use href="#i-plus"/></svg> Registrar reposición</h3></div>
+  <% if (!restock.length) { %><p class="small muted">No hay productos propios con stock reponible. Cargá primero el producto con "Nuevo producto".</p><% } else { %>
+  <form method="post" action="/inventario/compras"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="field"><label class="req">Producto</label><select name="product_id" required><option value="">Seleccionar…</option><% restock.forEach(function (p) { %><option value="<%= p.id %>"><%= p.code %> · <%= p.title %> (stock <%= p.stock_qty %>)</option><% }) %></select></div>
+    <div class="field"><label class="req">Proveedor</label><input type="text" name="supplier" required maxlength="160"></div>
+    <div class="field"><label>CUIT / DNI proveedor</label><input type="text" name="supplier_doc" maxlength="20"></div>
+    <div class="grid-2"><div class="field"><label class="req">Cantidad</label><input type="number" name="quantity" min="1" value="1" required></div><div class="field"><label class="req">Costo unitario $</label><input type="text" name="unit_cost" inputmode="decimal" required></div></div>
+    <div class="field"><label>N.º de factura / remito</label><input type="text" name="invoice_ref" maxlength="80"></div>
+    <div class="field"><label>Fecha</label><input type="date" name="purchased_at"></div>
+    <div class="field"><label>Notas</label><input type="text" name="notes" maxlength="500"></div>
+    <button class="btn btn-primary btn-block" type="submit">Registrar compra</button>
+    <p class="hint">El costo del producto se recalcula como promedio ponderado.</p></form><% } %></div>
+</div></div>

@@ -32,6 +32,19 @@ const PERMISSIONS = {
   'sale.write': ['comercial'],
   'audit.view': ['admin'],
   'users.manage': ['admin'],
+  // Etapa 2 – tienda, inventario y consignaciones
+  'shop.view': ['admin', 'comercial', 'tecnico'], // ver el inventario interno
+  'product.manage': ['admin'], // crear, editar, precios, stock, fotos, publicar
+  'product.test': ['admin', 'tecnico'], // registrar pruebas realizadas
+  'product.costs': ['admin'], // ver costos, márgenes y procedencia de compra
+  'purchase.manage': ['admin'],
+  'consignment.manage': ['admin'], // propietarios, condiciones, liquidaciones
+  'build.manage': ['admin'],
+  'inquiry.manage': ['admin', 'comercial'],
+  'shopsale.create': ['admin', 'comercial'],
+  'shopsale.payment': ['admin', 'comercial'], // comercial: solo sus propias ventas
+  'shopsale.cancel': ['admin'],
+  'shop.reports': ['admin'],
 };
 
 const can = (user, perm) => !!user && (PERMISSIONS[perm] || []).includes(user.role);
@@ -55,4 +68,11 @@ function scopeTickets(query, user, alias = 'tickets') {
   else if (user.role === 'comercial') query.where(`${alias}.seller_id`, user.id);
   return query;
 }
-module.exports = { PERMISSIONS, can, canViewTicket, canViewClient, scopeTickets };
+/** Ventas de la tienda: el comercial solo ve las propias. */
+function canViewShopSale(user, sale) {
+  if (!user || !sale) return false;
+  if (user.role === 'admin') return true;
+  if (user.role === 'comercial') return sale.seller_id === user.id;
+  return false;
+}
+module.exports = { PERMISSIONS, can, canViewTicket, canViewClient, scopeTickets, canViewShopSale };

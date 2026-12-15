@@ -1,0 +1,45 @@
+<% const opts = function (sel) { return available.map(function (p) { return '<option value="' + p.id + '" data-price="' + Number(p.price_cents || 0) + '" data-unique="' + (p.is_unique ? 1 : 0) + '" data-agreed="' + Number(p.agreed_price_cents || 0) + '"' + (Number(sel) === p.id ? ' selected' : '') + '>' + p.code + ' · ' + p.title.replace(/</g, '&lt;') + ' — ' + (p.price_cents ? fmt.money(p.price_cents) : 'sin precio') + (p.is_unique ? '' : ' (stock ' + p.stock_qty + ')') + (p.ownership === 'consignacion' ? ' · consignación' : '') + (p.status === 'reservado' ? ' · RESERVADO para ' + (p.reserved_for || '').replace(/</g, '&lt;') : '') + (p.status === 'borrador' ? ' · sin publicar' : '') + '</option>'; }).join(''); };
+const row = function (i, sel) { return '<div class="row-item row-grid sale"><div class="field"><label class="small">Producto</label><select name="items[' + i + '][product_id]"><option value="">Seleccionar…</option>' + opts(sel) + '</select></div>' +
+  '<div class="field"><label class="small">Cant.</label><input type="number" name="items[' + i + '][quantity]" min="1" value="1"></div>' +
+  '<div class="field"><label class="small">Precio unit. $</label><input type="text" name="items[' + i + '][unit_price]" inputmode="decimal" placeholder="Precio publicado"></div>' +
+  '<div class="field"><label class="small">Descuento $</label><input type="text" name="items[' + i + '][discount]" inputmode="decimal" placeholder="0"></div>' +
+  '<button class="btn btn-ghost btn-sm" type="button" data-remove-row aria-label="Quitar"><svg class="icon"><use href="#i-x"/></svg></button>' +
+  '<div class="field hidden span-2" data-auth style="grid-column:1/-1"><label class="small req">Autorización del propietario para vender bajo el mínimo acordado</label><input type="text" name="items[' + i + '][owner_authorization]" maxlength="500" placeholder="Ej.: autorizó por WhatsApp el 14/12 a las 11:20"></div></div>'; }; %>
+<div class="page-title"><div><h1>Registrar venta</h1><p>La venta descuenta el stock, registra el movimiento de inventario y genera el comprobante. Si incluye consignaciones, calcula la comisión y el importe del propietario.</p></div><a class="btn btn-ghost" href="/inventario/ventas"><svg class="icon"><use href="#i-back"/></svg> Volver</a></div>
+<% if (inquiry) { %><div class="alert alert-info"><svg class="icon"><use href="#i-chat"/></svg><div>Venta originada en la consulta de <strong><%= inquiry.name %></strong> (<%= inquiry.phone || inquiry.email %>): “<%= inquiry.message %>”</div></div><% } %>
+<% if (!available.length) { %><div class="empty">No hay productos disponibles para vender.</div><% } else { %>
+<form method="post" action="/inventario/ventas" data-calc="venta">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <% if (inquiry) { %><input type="hidden" name="inquiry_id" value="<%= inquiry.id %>"><% } %>
+  <div class="cols"><div>
+    <div class="card accent"><div class="form-step"><span class="n">1</span><h2>Productos</h2></div>
+      <div data-rows><div class="rows"><%- row(0, preset) %></div><template><%- row('__i__', null) %></template>
+        <button class="btn btn-outline btn-sm" type="button" data-add-row><svg class="icon"><use href="#i-plus"/></svg> Agregar producto</button></div>
+      <p class="hint">Si dejás el precio vacío se usa el publicado. Las unidades únicas se venden de a una.</p>
+    </div>
+    <div class="card"><div class="form-step"><span class="n">2</span><h2>Cliente</h2></div>
+      <div class="field"><label>Cliente registrado</label><select name="client_id" data-toggle="#new-client" data-when=""><option value="">— Cliente nuevo (completar abajo) —</option><% myClients.forEach(function (c) { %><option value="<%= c.id %>" <%= String(old.client_id) === String(c.id) ? 'selected' : '' %>><%= c.last_name %>, <%= c.first_name %> · <%= c.phone %></option><% }) %></select><% if (user.role === 'comercial') { %><div class="hint">Ves tus clientes. Si es nuevo, queda registrado como captado por vos.</div><% } %></div>
+      <div id="new-client"><div class="grid-3">
+        <div class="field"><label class="req">Nombre</label><input type="text" name="client[first_name]" maxlength="80" value="<%= (old.client || {}).first_name || (inquiry ? inquiry.name.split(' ')[0] : '') %>"></div>
+        <div class="field"><label class="req">Apellido</label><input type="text" name="client[last_name]" maxlength="80" value="<%= (old.client || {}).last_name || (inquiry ? inquiry.name.split(' ').slice(1).join(' ') : '') %>"></div>
+        <div class="field"><label class="req">Teléfono</label><input type="tel" name="client[phone]" value="<%= (old.client || {}).phone || (inquiry && inquiry.phone || '') %>"></div>
+        <div class="field"><label>Email</label><input type="email" name="client[email]" value="<%= (old.client || {}).email || (inquiry && inquiry.email || '') %>"></div>
+        <div class="field"><label>DNI / CUIT</label><input type="text" name="client[doc_number]" inputmode="numeric" value="<%= (old.client || {}).doc_number || '' %>"></div>
+        <div class="field"><label>Localidad</label><input type="text" name="client[city]" maxlength="100" value="<%= (old.client || {}).city || '' %>"></div>
+        <label class="check field span-2"><input type="checkbox" name="client_consent"> <span>El cliente acepta el tratamiento de sus datos (Ley 25.326).</span></label>
+      </div></div>
+    </div>
+  </div><div>
+    <div class="card" style="position:sticky;top:80px"><div class="form-step"><span class="n">3</span><h2>Pago y entrega</h2></div>
+      <% if (sellers.length) { %><div class="field"><label>Vendedor</label><select name="seller_id"><% sellers.forEach(function (s) { %><option value="<%= s.id %>" <%= s.id === user.id ? 'selected' : '' %>><%= s.full_name %> (<%= cat.ROLES[s.role] %>)</option><% }) %></select></div><% } %>
+      <div class="field"><label class="req">Medio de pago</label><select name="payment_method" required><% Object.entries(cat.PAYMENT_METHODS).forEach(function (e) { %><option value="<%= e[0] %>" <%= old.payment_method === e[0] ? 'selected' : '' %>><%= e[1] %></option><% }) %></select></div>
+      <div class="field"><label>Cobrado ahora $</label><input type="text" name="paid_now" inputmode="decimal" value="<%= old.paid_now || '' %>" placeholder="0 = pago pendiente"><div class="hint">Podés registrar más pagos después.</div></div>
+      <div class="field"><label>Referencia del pago</label><input type="text" name="payment_reference" maxlength="120" value="<%= old.payment_reference || '' %>"></div>
+      <div class="field"><label>Fecha y hora de la venta</label><input type="datetime-local" name="sold_at"><div class="hint">Vacío = ahora.</div></div>
+      <label class="check field"><input type="checkbox" name="delivered_now" <%= old.delivered_now ? 'checked' : '' %>> <span>Se entrega en este momento</span></label>
+      <div class="field"><label>Notas</label><input type="text" name="notes" maxlength="2000" value="<%= old.notes || '' %>"></div>
+      <div class="calc" data-calc-out></div>
+      <button class="btn btn-primary btn-lg btn-block" type="submit" style="margin-top:1rem"><svg class="icon"><use href="#i-check"/></svg> Confirmar venta</button>
+    </div>
+  </div></div>
+</form><% } %>

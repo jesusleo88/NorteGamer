@@ -54,12 +54,14 @@ function createApp() {
   app.use(csrfProtect);
 
   app.use('/', require('./routes/public'));
+  app.use('/', require('./routes/shop'));
   app.use('/', require('./routes/portal'));
   app.use('/', require('./routes/auth'));
   app.use('/panel', require('./routes/staff'));
   app.use('/admin', require('./routes/admin'));
   app.use('/tecnico', require('./routes/tech'));
   app.use('/comercial', require('./routes/sales'));
+  app.use('/inventario', require('./routes/inventory'));
   app.get('/salud', async (req, res) => { await db.raw('select 1'); res.json({ ok: true }); });
 
   app.use((req, res) => res.status(404).render('error', { bodyClass: req.user ? '' : 'public', title: 'Página no encontrada', status: 404, message: 'La página que buscás no existe.' }));

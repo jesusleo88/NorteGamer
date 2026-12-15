@@ -11,10 +11,11 @@ Navegador (celular / PC)
    ▼
 Express ── helmet (CSP) · sesiones en BD · CSRF · rate limit · roles/permisos
    │
-   ├─ routes/        HTTP: public, portal (cliente), auth, staff (ticket), admin, tech, sales
+   ├─ routes/        HTTP: public, portal (cliente), auth, staff (ticket), admin, tech, sales, shop (tienda pública), inventory (panel de tienda)
    ├─ services/      Reglas de negocio (una transacción por operación)
    │    tickets · quotes · reception · technical · billing · clients · users · documents · files
    │    workflow.js  ← máquina de estados + reglas (guards) + historial
+   │    shop/        core · products · consignments · events · builds · sales · inquiries · catalog · reports · documents
    ├─ lib/           pdf · storage · notifier · audit · access (permisos) · security · format · catalog
    └─ db/            knex + migraciones + sesión
           │
@@ -32,11 +33,12 @@ src/
                  notifier.js · pdf.js · security.js · sessionStore.js · storage.js · validation.js
   middleware/    auth.js · csrf.js · upload.js
   services/      tickets · quotes · reception · technical · billing · clients · users · documents · files · workflow
-  routes/        public · portal · auth · staff · admin · tech · sales
+                 shop/ (tienda, inventario, consignaciones, PC armadas, ventas, consultas, reportes, comprobantes)
+  routes/        public · portal · auth · staff · admin · tech · sales · shop · inventory
   views/         layouts, partials, public, portal, staff, admin, tech, sales
   public/        css/app.css · js/app.js · js/signature.js · img/
 scripts/         migrate · seed-demo · create-admin
-test/            circuit.test.js · permissions.test.js
+test/            circuit.test.js · permissions.test.js · shop.test.js
 ```
 
 ## Modelo de datos
@@ -102,3 +104,20 @@ presenta como firma digital certificada**.
 - PostgreSQL gestionado; backups diarios de la base y de `storage/`.
 - `NODE_ENV=production`, `SESSION_SECRET` aleatorio de ≥32 caracteres, `BCRYPT_ROUNDS=12`.
 - En plataformas con disco efímero, montar un volumen persistente para `STORAGE_DIR` (o implementar el driver S3, ver ROADMAP).
+
+## Etapa 2: tablas de la tienda
+
+Migración `20261215000001_tienda_inventario_consignaciones.js` (reversible):
+
+| Tabla | Para qué |
+|---|---|
+| `sequences` | Numeradores (`GPU-0001`, `CS-2026-0001`, `VT-…`, `LQ-…`) sin duplicados |
+| `products` | Cada producto o unidad: categoría, marca, modelo, serie, estado, propiedad, procedencia, stock, costo, precio, ubicación, estado de publicación |
+| `product_photos` · `product_tests` | Fotos (re-codificadas) y pruebas técnicas registradas |
+| `inventory_movements` | Toda variación de stock con el stock resultante |
+| `purchases` | Compras a proveedores |
+| `consignments` · `consignment_events` · `consignment_settlements` | Acuerdo con el propietario, historial y liquidación |
+| `pc_builds` · `pc_build_parts` | Costos y componentes de PC armadas |
+| `inquiries` | Consultas web, WhatsApp, teléfono y mostrador |
+| `shop_sales` · `shop_sale_items` · `shop_payments` | Ventas, renglones (con costo y reparto congelados) y pagos |
+| `shop_documents` | Comprobantes de recepción, liquidación y venta (snapshot + hash + versión) |

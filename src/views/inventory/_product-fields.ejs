@@ -1,0 +1,21 @@
+<%# v: valores (producto o vacío); cats: categorías permitidas; showPrice %>
+<% v = v || {}; const o = Object.assign({}, v, old || {}); const cats = locals.cats || Object.keys(cat.SHOP_CATEGORIES); %>
+<div class="grid-2">
+  <div class="field span-2"><label class="req" for="pt">Nombre de la publicación</label><input id="pt" type="text" name="title" required minlength="3" maxlength="160" value="<%= o.title || '' %>" placeholder="Ej.: Placa de video MSI GeForce RTX 3060 Ventus 2X 12 GB"></div>
+  <div class="field"><label class="req" for="pc">Categoría</label><select id="pc" name="category" required><option value="">Seleccionar…</option><% cats.forEach(function (k) { %><option value="<%= k %>" <%= o.category === k ? 'selected' : '' %>><%= cat.SHOP_CATEGORIES[k].label %></option><% }) %></select></div>
+  <div class="field"><label class="req" for="pcond">Estado</label><select id="pcond" name="condition" required><option value="">Seleccionar…</option><% Object.entries(cat.PRODUCT_CONDITIONS).forEach(function (e) { %><option value="<%= e[0] %>" <%= o.condition === e[0] ? 'selected' : '' %>><%= e[1].label %></option><% }) %></select><div class="hint">Nuevo, usado o reacondicionado: se muestra destacado en la tienda.</div></div>
+  <div class="field"><label for="pb">Marca</label><input id="pb" type="text" name="brand" maxlength="80" value="<%= o.brand || '' %>"></div>
+  <div class="field"><label for="pm">Modelo</label><input id="pm" type="text" name="model" maxlength="120" value="<%= o.model || '' %>"></div>
+  <div class="field"><label for="ps">N.º de serie</label><input id="ps" type="text" name="serial_number" maxlength="120" value="<%= o.serial_number || '' %>"><div class="hint">Interno: no se publica.</div></div>
+  <div class="field"><label for="pu">Tiempo de uso</label><input id="pu" type="text" name="usage_time" maxlength="120" value="<%= o.usage_time || '' %>" placeholder="Ej.: 18 meses · dato informado por el vendedor"><div class="hint">Solo si se conoce. Dejalo vacío si no hay certeza.</div></div>
+  <div class="field"><label for="pw">Garantía ofrecida</label><input id="pw" type="text" name="warranty" maxlength="200" value="<%= o.warranty || '' %>" placeholder="Ej.: 3 meses por fallas de funcionamiento · Sin garantía"><div class="hint">Obligatoria para publicar.</div></div>
+  <div class="field"><label for="pl">Ubicación física</label><input id="pl" type="text" name="location" maxlength="120" value="<%= o.location || '' %>" placeholder="Ej.: Depósito · estante B2"></div>
+  <div class="field"><label for="pr">Fecha de ingreso</label><input id="pr" type="date" name="received_at" value="<%= o.received_at ? String(o.received_at).slice(0, 10) : '' %>"></div>
+  <% if (locals.showPrice !== false) { %><div class="field"><label for="pp">Precio de venta $</label><input id="pp" type="text" name="price" inputmode="decimal" value="<%= o.price !== undefined ? o.price : (o.price_cents ? (Number(o.price_cents) / 100).toFixed(2).replace('.', ',') : '') %>"><div class="hint">Obligatorio para publicar.</div></div><% } %>
+  <div class="field span-2"><label for="pd">Observaciones públicas</label><textarea id="pd" name="description" maxlength="4000" placeholder="Detalles del estado, marcas de uso, contenido de la caja, compatibilidad…"><%= o.description || '' %></textarea></div>
+  <div class="field span-2"><label for="psc">Condiciones de venta</label><textarea id="psc" name="sale_conditions" maxlength="2000" style="min-height:70px" placeholder="Ej.: Retiro por el local o envío a cargo del comprador. Se entrega probado frente al cliente."><%= o.sale_conditions || '' %></textarea></div>
+  <div class="field span-2"><label for="pin">Notas internas</label><textarea id="pin" name="internal_notes" maxlength="4000" style="min-height:60px" placeholder="No se publican."><%= o.internal_notes || '' %></textarea></div>
+  <label class="check field span-2"><input type="checkbox" name="featured" <%= o.featured ? 'checked' : '' %>> <span><strong>Destacar en la tienda</strong> (aparece primero y en "Destacados")</span></label>
+</div>
+<h3 style="margin-top:.5rem">Características técnicas</h3>
+<%- include('_specs', { specs: (v.specs || []) }) %>

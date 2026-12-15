@@ -18,6 +18,8 @@ const config = {
     phone: process.env.BRAND_PHONE || '',
     email: process.env.BRAND_EMAIL || '',
     address: process.env.BRAND_ADDRESS || '',
+    // WhatsApp para consultas de la tienda: número internacional sin + ni espacios (ej. 5491155551234). Vacío = sin botón.
+    whatsapp: String(process.env.BRAND_WHATSAPP || '').replace(/\D/g, ''),
   },
   sessionSecret: process.env.SESSION_SECRET || '',
   bcryptRounds: parseInt(process.env.BCRYPT_ROUNDS || '12', 10),

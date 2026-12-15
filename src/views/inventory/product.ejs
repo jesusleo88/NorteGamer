@@ -1,0 +1,170 @@
+<% const ps = cat.PRODUCT_STATUSES[p.status]; const costs = can('product.costs'); const manage = can('product.manage'); const isPublic = cat.PUBLIC_STATUSES.indexOf(p.status) >= 0; %>
+<div class="ticket-head">
+  <div class="btn-row" style="justify-content:space-between;align-items:flex-start">
+    <div>
+      <div class="num"><%= p.code %></div>
+      <h1 style="margin:.2rem 0 .4rem;font-size:1.35rem"><%= p.title %></h1>
+      <div class="btn-row" style="gap:.35rem"><span class="cond cond-<%= p.condition %>"><%= cat.PRODUCT_CONDITIONS[p.condition].label %></span><span class="badge b-<%= ps.color %>"><%= ps.label %></span><span class="badge b-<%= cat.OWNERSHIP[p.ownership].color %>"><%= cat.OWNERSHIP[p.ownership].label %></span><% if (p.kind === 'pc_armada') { %><span class="badge b-indigo">PC armada</span><% } %><% if (p.featured) { %><span class="badge b-amber">Destacado</span><% } %><% if (p.is_demo) { %><span class="badge b-demo">DEMO</span><% } %></div>
+    </div>
+    <div class="btn-row">
+      <% if (isPublic) { %><a class="btn btn-sm btn-outline" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.3)" href="/tienda/p/<%= p.slug %>" target="_blank" rel="noopener"><svg class="icon"><use href="#i-eye"/></svg> Ver en la tienda</a><% } %>
+      <% if (manage && !['vendido', 'devuelto', 'en_armado'].includes(p.status)) { %><a class="btn btn-sm btn-outline" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.3)" href="/inventario/productos/<%= p.id %>/editar"><svg class="icon"><use href="#i-pen"/></svg> Editar</a><% } %>
+    </div>
+  </div>
+  <dl class="meta">
+    <div><dt>Precio</dt><dd class="money"><%= p.price_cents ? fmt.money(p.price_cents) : 'Sin precio' %></dd></div>
+    <div><dt>Stock</dt><dd><%= p.stock_qty %><%= p.is_unique ? ' · unidad única' : ' unidades' %></dd></div>
+    <% if (costs) { %><div><dt>Costo</dt><dd class="money"><%= p.cost_cents !== null ? fmt.money(p.cost_cents) : (p.ownership === 'consignacion' ? 'Consignación' : '—') %></dd></div>
+    <div><dt>Margen estimado</dt><dd class="money"><% if (p.ownership === 'consignacion' && consignment && consignment.list_price_cents) { %>Comisión<% } else if (p.price_cents && p.cost_cents !== null) { const m = Number(p.price_cents) - Number(p.cost_cents); %><%= fmt.money(m) %> (<%= (m / Number(p.price_cents) * 100).toFixed(1).replace('.', ',') %> %)<% } else { %>—<% } %></dd></div><% } %>
+    <div><dt>Ubicación</dt><dd><%= p.location || '—' %></dd></div>
+  </dl>
+</div>
+
+<% if (p.status === 'reservado') { %><div class="alert alert-warn"><svg class="icon"><use href="#i-lock"/></svg><div>Reservado para <strong><%= p.reserved_for %></strong><%= p.reserved_until ? ' hasta el ' + fmt.dateTime(p.reserved_until) : '' %>.</div></div><% } %>
+<% if (usedIn) { %><div class="alert alert-info"><svg class="icon"><use href="#i-tower"/></svg><div>Usado en la PC armada <a href="/inventario/productos/<%= usedIn.id %>"><%= usedIn.code %> · <%= usedIn.title %></a>.</div></div><% } %>
+<% if (consignment && can('consignment.manage')) { %><div class="alert alert-info"><svg class="icon"><use href="#i-handshake"/></svg><div>Producto en consignación <a href="/inventario/consignaciones/<%= consignment.id %>"><strong><%= consignment.number %></strong></a> · <%= cat.CONSIGNMENT_STATUSES[consignment.status].label %>.</div></div><% } %>
+
+<div class="cols"><div>
+  <nav class="tabs">
+    <a href="#resumen" data-tab="resumen">Ficha</a>
+    <a href="#fotos" data-tab="fotos">Fotos (<%= photos.length %>)</a>
+    <a href="#pruebas" data-tab="pruebas">Pruebas (<%= tests.length %>)</a>
+    <% if (buildData) { %><a href="#armado" data-tab="armado">Armado y costos</a><% } %>
+    <% if (manage) { %><a href="#stock" data-tab="stock">Stock y movimientos</a><% } %>
+    <% if (can('shopsale.create')) { %><a href="#ventas" data-tab="ventas">Ventas y consultas</a><% } %>
+  </nav>
+
+  <section class="tab-pane" id="resumen">
+    <div class="card">
+      <dl class="kv kv-3">
+        <div><dt>Categoría</dt><dd><%= cat.SHOP_CATEGORIES[p.category].label %></dd></div><div><dt>Marca</dt><dd><%= p.brand || '—' %></dd></div><div><dt>Modelo</dt><dd><%= p.model || '—' %></dd></div>
+        <div><dt>N.º de serie</dt><dd class="mono"><%= p.serial_number || '—' %></dd></div><div><dt>Tiempo de uso</dt><dd><%= p.usage_time || 'No informado' %></dd></div><div><dt>Garantía</dt><dd><%= p.warranty || '—' %></dd></div>
+        <div><dt>Procedencia</dt><dd><%= cat.PRODUCT_ORIGINS[p.origin].label %></dd></div><div><dt>Fecha de ingreso</dt><dd><%= fmt.date(p.received_at) %></dd></div><div><dt>Publicado</dt><dd><%= p.published_at ? fmt.dateTime(p.published_at) : '—' %></dd></div>
+        <div><dt>Visitas / clics WhatsApp</dt><dd><%= p.views_count %> / <%= p.whatsapp_clicks %></dd></div>
+      </dl>
+      <% if (p.specs.length) { %><h3 style="margin-top:1.2rem">Características técnicas</h3><table class="spec-table"><% p.specs.forEach(function (s) { %><tr><th><%= s.label %></th><td><%= s.value %></td></tr><% }) %></table><% } else { %><p class="muted" style="margin-top:1rem">Sin características técnicas cargadas.</p><% } %>
+      <% if (p.description) { %><h3 style="margin-top:1rem">Observaciones públicas</h3><p style="white-space:pre-line"><%= p.description %></p><% } %>
+      <% if (p.sale_conditions) { %><h3>Condiciones de venta</h3><p style="white-space:pre-line"><%= p.sale_conditions %></p><% } %>
+      <% if (p.internal_notes && user.role !== 'tecnico') { %><h3>Notas internas</h3><p class="tl-notes tl-internal"><%= p.internal_notes %></p><% } %>
+    </div>
+  </section>
+
+  <section class="tab-pane" id="fotos">
+    <div class="card">
+      <% if (!photos.length) { %><div class="empty">Sin fotos. Hace falta al menos una foto real para publicar.</div><% } %>
+      <div class="photo-grid"><% photos.forEach(function (ph, i) { %><figure><a href="/tienda/fotos/<%= ph.id %>" target="_blank" rel="noopener"><img src="/tienda/fotos/<%= ph.id %>?thumb=1" alt="Foto <%= i + 1 %>" loading="lazy"></a>
+        <figcaption><% if (i === 0) { %><span class="badge b-green">Principal</span><% } else if (manage) { %><form method="post" action="/inventario/productos/<%= p.id %>/fotos/<%= ph.id %>/portada"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit">Hacer principal</button></form><% } %>
+        <% if (manage) { %><form method="post" action="/inventario/productos/<%= p.id %>/fotos/<%= ph.id %>/eliminar" data-confirm="¿Eliminar esta foto?"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit" aria-label="Eliminar foto"><svg class="icon"><use href="#i-trash"/></svg></button></form><% } %></figcaption></figure><% }) %></div>
+      <% if (manage) { %><form method="post" action="/inventario/productos/<%= p.id %>/fotos" enctype="multipart/form-data" style="margin-top:1rem"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <%- include('../partials/dropzone', { label: 'Agregar fotografías', accept: 'image/jpeg,image/png,image/webp', hint: 'JPG, PNG o WEBP. Se re-codifican y se eliminan los metadatos.' }) %><button class="btn btn-dark" type="submit"><svg class="icon"><use href="#i-upload"/></svg> Subir fotos</button></form><% } %>
+    </div>
+  </section>
+
+  <section class="tab-pane" id="pruebas">
+    <div class="card">
+      <p class="small muted">Las pruebas registradas acá son las únicas que la tienda muestra como "realizadas". Quedan con fecha, hora y responsable.</p>
+      <% if (!tests.length) { %><div class="empty">Sin pruebas registradas.</div><% } else { %>
+      <div class="test-list"><% tests.forEach(function (t) { %><div class="test-item <%= t.result %>"><svg class="icon"><use href="#i-<%= t.result === 'ok' ? 'check' : 'alert' %>"/></svg><div><strong><%= t.test_name %></strong> · <span class="badge b-<%= cat.TEST_RESULTS[t.result].color %>"><%= cat.TEST_RESULTS[t.result].label %></span><% if (t.details) { %><div class="small"><%= t.details %></div><% } %><div class="xsmall muted"><%= fmt.dateTime(t.performed_at) %> · <%= t.by_name || '—' %></div></div></div><% }) %></div><% } %>
+      <% if (can('product.test') && !['vendido', 'devuelto'].includes(p.status)) { %>
+      <form method="post" action="/inventario/productos/<%= p.id %>/pruebas" style="margin-top:1rem"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><h3>Registrar prueba</h3>
+        <div class="grid-3"><div class="field"><label class="req">Prueba</label><input type="text" name="test_name" required maxlength="160" placeholder="Ej.: Estrés FurMark 20 min · Lectura SMART · MemTest86 2 pasadas" list="test-names"></div>
+        <div class="field"><label class="req">Resultado</label><select name="result" required><% Object.entries(cat.TEST_RESULTS).forEach(function (e) { %><option value="<%= e[0] %>"><%= e[1].label %></option><% }) %></select></div>
+        <div class="field"><label>Fecha y hora</label><input type="datetime-local" name="performed_at"><div class="hint">Vacío = ahora.</div></div>
+        <div class="field span-2"><label>Detalle / valores medidos</label><input type="text" name="details" maxlength="2000" placeholder="Ej.: Temp. máx. 74 °C, sin artefactos"></div></div>
+        <datalist id="test-names"><option value="Encendido y reconocimiento en BIOS"><option value="Prueba de estrés (FurMark / OCCT)"><option value="Benchmark 3DMark"><option value="Lectura SMART / CrystalDiskInfo"><option value="MemTest86"><option value="Prueba de carga de fuente"><option value="Prueba de juegos 30 min"><option value="Revisión de pines y conectores"></datalist>
+        <button class="btn btn-dark" type="submit"><svg class="icon"><use href="#i-clipboard"/></svg> Registrar prueba</button></form><% } %>
+    </div>
+  </section>
+
+  <% if (buildData) { const k = buildData.k; %>
+  <section class="tab-pane" id="armado">
+    <div class="card">
+      <div class="card-head"><h2><svg class="icon"><use href="#i-tower"/></svg> Componentes</h2></div>
+      <div class="table-wrap"><table class="table responsive"><thead><tr><th>Componente</th><th>Descripción</th><th>Origen</th><th class="num">Cant.</th><th class="num">Costo unit.</th><th></th></tr></thead><tbody>
+        <% buildData.parts.forEach(function (x) { %><tr><td data-label="Componente"><%= cat.BUILD_SLOTS[x.slot].label %></td><td class="primary" data-label="Descripción"><%= x.description %></td><td data-label="Origen"><% if (x.source_product_id) { %><a class="mono" href="/inventario/productos/<%= x.source_product_id %>"><%= x.source_code %></a><% } else { %>Comprado para el armado<% } %></td><td class="num" data-label="Cant."><%= x.quantity %></td><td class="num" data-label="Costo"><%= fmt.money(x.cost_cents) %></td>
+          <td data-label=""><% if (p.status === 'borrador' && can('build.manage')) { %><form method="post" action="/inventario/productos/<%= p.id %>/armado/componentes/<%= x.id %>/quitar" data-confirm="¿Quitar este componente? Si era del inventario, vuelve al stock."><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-sm" type="submit" aria-label="Quitar"><svg class="icon"><use href="#i-trash"/></svg></button></form><% } %></td></tr><% }) %>
+      </tbody></table></div>
+      <% if (p.status === 'borrador' && can('build.manage')) { %>
+      <details class="panel" style="margin-top:1rem"><summary><svg class="icon"><use href="#i-plus"/></svg> Agregar componente</summary><div class="panel-body">
+        <form method="post" action="/inventario/productos/<%= p.id %>/armado/componentes"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <div class="grid-2"><div class="field"><label class="req">Tipo</label><select name="slot" required><% Object.entries(cat.BUILD_SLOTS).forEach(function (e) { %><option value="<%= e[0] %>"><%= e[1].label %></option><% }) %></select></div>
+          <div class="field"><label>Del inventario</label><select name="product_id"><option value="">— Comprado para el armado (completar abajo) —</option><% sellableParts.forEach(function (c) { %><option value="<%= c.id %>"><%= c.code %> · <%= c.title %> (<%= fmt.money(c.cost_cents) %>)</option><% }) %></select></div>
+          <div class="field"><label>Descripción (si es externo)</label><input type="text" name="description" maxlength="200"></div>
+          <div class="field"><label>Costo unitario $ (si es externo)</label><input type="text" name="cost" inputmode="decimal"></div>
+          <div class="field"><label>Cantidad</label><input type="number" name="quantity" min="1" max="99" value="1"></div></div>
+          <button class="btn btn-dark btn-sm" type="submit">Agregar</button></form></div></details>
+      <% } else if (can('build.manage')) { %><p class="small muted" style="margin-top:.6rem">Para cambiar componentes, pausá la publicación.</p><% } %>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2><svg class="icon"><use href="#i-chart"/></svg> Costos y rentabilidad</h2></div>
+      <div class="calc">
+        <div><span>Componentes</span><b><%= fmt.money(k.partsCost) %></b></div><div><span>Mano de obra</span><b><%= fmt.money(buildData.b.labor_cents) %></b></div><div><span>Otros costos<%= buildData.b.other_costs_detail ? ' (' + buildData.b.other_costs_detail + ')' : '' %></span><b><%= fmt.money(buildData.b.other_costs_cents) %></b></div>
+        <div class="total"><span>Costo total</span><b><%= fmt.money(k.totalCost) %></b></div>
+        <% if (p.price_cents) { %><div><span>Precio de venta</span><b><%= fmt.money(p.price_cents) %></b></div><div class="<%= k.profit >= 0 ? 'pos' : 'neg' %>"><span>Ganancia estimada</span><b><%= fmt.money(k.profit) %></b></div><div class="<%= k.profit >= 0 ? 'pos' : 'neg' %>"><span>Margen sobre el precio</span><b><%= (k.marginBp / 100).toLocaleString('es-AR') %> %</b></div><% if (k.markupBp !== null) { %><div><span>Recargo sobre el costo</span><b><%= (k.markupBp / 100).toLocaleString('es-AR') %> %</b></div><% } %><% } else { %><div class="muted">Cargá el precio (Editar) para ver ganancia y margen.</div><% } %>
+      </div>
+      <% if (can('build.manage') && p.status !== 'vendido') { %>
+      <form method="post" action="/inventario/productos/<%= p.id %>/armado/costos" style="margin-top:1rem"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <div class="grid-3"><div class="field"><label>Mano de obra $</label><input type="text" name="labor" inputmode="decimal" value="<%= (Number(buildData.b.labor_cents) / 100).toFixed(2).replace('.', ',') %>"></div>
+        <div class="field"><label>Otros costos $</label><input type="text" name="other_costs" inputmode="decimal" value="<%= (Number(buildData.b.other_costs_cents) / 100).toFixed(2).replace('.', ',') %>"></div>
+        <div class="field"><label>Detalle de otros costos</label><input type="text" name="other_costs_detail" maxlength="300" value="<%= buildData.b.other_costs_detail || '' %>"></div></div>
+        <button class="btn btn-outline btn-sm" type="submit">Actualizar costos</button></form><% } %>
+    </div>
+  </section>
+  <% } %>
+
+  <% if (manage) { %>
+  <section class="tab-pane" id="stock">
+    <div class="card">
+      <div class="card-head"><h2><svg class="icon"><use href="#i-layers"/></svg> Movimientos de inventario</h2></div>
+      <div class="table-wrap"><table class="table responsive"><thead><tr><th>Fecha</th><th>Tipo</th><th class="num">Cantidad</th><th class="num">Stock</th><th>Detalle</th><th>Usuario</th></tr></thead><tbody>
+        <% movements.forEach(function (m) { %><tr><td data-label="Fecha"><%= fmt.dateTime(m.created_at) %></td><td class="primary" data-label="Tipo"><strong><%= cat.MOVEMENT_TYPES[m.type] || m.type %></strong></td><td class="num" data-label="Cantidad"><%= m.quantity > 0 ? '+' : '' %><%= m.quantity %></td><td class="num" data-label="Stock"><%= m.stock_after %></td><td data-label="Detalle"><%= m.notes || '' %></td><td data-label="Usuario"><%= m.by_name || '' %></td></tr><% }) %>
+      </tbody></table></div>
+    </div>
+    <% if (purchases.length) { %><div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-tag"/></svg> Compras</h2></div>
+      <div class="table-wrap"><table class="table responsive"><thead><tr><th>Fecha</th><th>Proveedor</th><th>Comprobante</th><th class="num">Cant.</th><th class="num">Costo unit.</th><th class="num">Total</th></tr></thead><tbody>
+        <% purchases.forEach(function (x) { %><tr><td data-label="Fecha"><%= fmt.date(x.purchased_at) %></td><td class="primary" data-label="Proveedor"><%= x.supplier %></td><td data-label="Comprobante"><%= x.invoice_ref || '—' %></td><td class="num" data-label="Cant."><%= x.quantity %></td><td class="num" data-label="Costo"><%= fmt.money(x.unit_cost_cents) %></td><td class="num" data-label="Total"><%= fmt.money(x.total_cents) %></td></tr><% }) %>
+      </tbody></table></div></div><% } %>
+    <div class="grid-2">
+      <% if (p.ownership === 'propio' && !['vendido', 'en_armado', 'inactivo', 'devuelto'].includes(p.status)) { %>
+      <form class="card" method="post" action="/inventario/productos/<%= p.id %>/stock"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><h3>Ajustar stock</h3>
+        <div class="field"><label class="req">Nuevo stock</label><input type="number" name="new_qty" min="0" max="<%= p.is_unique ? 1 : 9999 %>" value="<%= p.stock_qty %>" required></div>
+        <div class="field"><label class="req">Motivo</label><input type="text" name="reason" required maxlength="300" placeholder="Ej.: conteo físico, rotura, extravío"></div>
+        <button class="btn btn-outline" type="submit">Registrar ajuste</button></form><% } %>
+      <% if (can('purchase.manage') && p.ownership === 'propio' && !p.is_unique && !['inactivo', 'vendido'].includes(p.status)) { %>
+      <form class="card" method="post" action="/inventario/productos/<%= p.id %>/compras"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><h3>Registrar compra (reposición)</h3>
+        <div class="field"><label class="req">Proveedor</label><input type="text" name="supplier" required maxlength="160"></div>
+        <div class="grid-2"><div class="field"><label class="req">Cantidad</label><input type="number" name="quantity" min="1" max="9999" value="1" required></div><div class="field"><label class="req">Costo unitario $</label><input type="text" name="unit_cost" required inputmode="decimal"></div>
+        <div class="field"><label>Comprobante</label><input type="text" name="invoice_ref" maxlength="80"></div><div class="field"><label>Fecha</label><input type="date" name="purchased_at"></div></div>
+        <button class="btn btn-dark" type="submit">Registrar compra</button></form><% } %>
+    </div>
+  </section>
+  <% } %>
+
+  <% if (can('shopsale.create')) { %>
+  <section class="tab-pane" id="ventas">
+    <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-cart"/></svg> Ventas</h2></div>
+      <% if (!sales.length) { %><div class="empty">Sin ventas.</div><% } else { %><div class="queue"><% sales.forEach(function (s) { %><a class="queue-item" href="/inventario/ventas/<%= s.sale_id %>"><div class="q-body"><div class="q-title"><span class="mono"><%= s.number %></span><span class="badge b-<%= cat.SALE_STATUSES[s.sale_status].color %>"><%= cat.SALE_STATUSES[s.sale_status].label %></span></div><div class="q-sub"><%= fmt.dateTime(s.sold_at) %> · <%= s.quantity %> u. · <%= fmt.money(s.line_total_cents) %></div></div></a><% }) %></div><% } %></div>
+    <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-chat"/></svg> Consultas</h2><a class="btn btn-ghost btn-sm" href="/inventario/consultas">Ver todas</a></div>
+      <% if (!inquiries.length) { %><div class="empty">Sin consultas.</div><% } else { %><div class="queue"><% inquiries.forEach(function (q) { %><div class="queue-item"><div class="q-body"><div class="q-title"><%= q.name %> <span class="badge b-<%= cat.INQUIRY_STATUSES[q.status].color %>"><%= cat.INQUIRY_STATUSES[q.status].label %></span></div><div class="q-sub"><%= fmt.dateTime(q.created_at) %> · <%= q.message %></div></div></div><% }) %></div><% } %></div>
+  </section>
+  <% } %>
+</div>
+
+<div>
+  <% if (manage && ['borrador', 'agotado'].includes(p.status)) { %>
+  <div class="card accent"><div class="card-head"><h3><svg class="icon"><use href="#i-store"/></svg> Publicar en la tienda</h3></div>
+    <% if (blockers.length) { %><p class="small muted">Falta completar:</p><ul class="checklist"><% blockers.forEach(function (b) { %><li><svg class="icon"><use href="#i-alert"/></svg><span><%= b %></span></li><% }) %></ul>
+    <% } else { %><p class="small">Todo listo. Revisá los datos y publicá.</p><form method="post" action="/inventario/productos/<%= p.id %>/publicar"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-primary btn-block" type="submit"><svg class="icon"><use href="#i-check"/></svg> Publicar</button></form><% } %>
+  </div><% } %>
+  <div class="card"><div class="card-head"><h3><svg class="icon"><use href="#i-bolt"/></svg> Acciones</h3></div><div class="stack">
+    <% if (can('shopsale.create') && ['publicado', 'reservado', 'borrador'].includes(p.status) && p.stock_qty > 0 && (p.ownership === 'propio' || (consignment && ['aprobado', 'publicado', 'reservado'].includes(consignment.status)))) { %><a class="btn btn-dark btn-block" href="/inventario/ventas/nueva?producto=<%= p.id %>"><svg class="icon"><use href="#i-cart"/></svg> Registrar venta</a><% } %>
+    <% if (can('shopsale.create') && p.status === 'publicado' && p.is_unique) { %>
+      <details class="panel"><summary><svg class="icon"><use href="#i-lock"/></svg> Reservar</summary><div class="panel-body"><form method="post" action="/inventario/productos/<%= p.id %>/reservar"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><div class="field"><label class="req">Para quién</label><input type="text" name="reserved_for" required maxlength="160" placeholder="Nombre y teléfono"></div><div class="field"><label>Hasta</label><input type="datetime-local" name="reserved_until"></div><button class="btn btn-outline btn-block" type="submit">Reservar</button></form></div></details><% } %>
+    <% if (can('shopsale.create') && p.status === 'reservado') { %><form method="post" action="/inventario/productos/<%= p.id %>/liberar"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline btn-block" type="submit">Liberar reserva</button></form><% } %>
+    <% if (manage && p.status === 'publicado') { %><form method="post" action="/inventario/productos/<%= p.id %>/pausar" data-confirm="¿Pausar la publicación? Deja de verse en la tienda."><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline btn-block" type="submit">Pausar publicación</button></form><% } %>
+    <% if (manage && p.ownership === 'propio' && ['borrador', 'publicado', 'agotado'].includes(p.status)) { %><form method="post" action="/inventario/productos/<%= p.id %>/desactivar" data-confirm="¿Desactivar el producto? Sale de la tienda y del inventario activo (queda el historial)."><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-danger-outline btn-block" type="submit">Desactivar</button></form><% } %>
+    <% if (manage && p.status === 'inactivo') { %><form method="post" action="/inventario/productos/<%= p.id %>/reactivar"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline btn-block" type="submit">Reactivar</button></form><% } %>
+    <% if (manage && p.status === 'borrador' && !sales.length && !consignment && !buildData && !purchases.length && !usedIn) { %><form method="post" action="/inventario/productos/<%= p.id %>/eliminar" data-confirm="¿Eliminar definitivamente? Solo es posible porque no tiene operaciones."><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-block" type="submit"><svg class="icon"><use href="#i-trash"/></svg> Eliminar</button></form><% } %>
+    <% if (isPublic) { %><a class="btn btn-ghost btn-block" href="/tienda/p/<%= p.slug %>/ficha.pdf" target="_blank" rel="noopener"><svg class="icon"><use href="#i-download"/></svg> Ficha comercial (PDF)</a><% } %>
+  </div></div>
+</div></div>

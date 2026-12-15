@@ -1,0 +1,17 @@
+<%# p: producto público decorado %>
+<% const sold = ['vendido', 'agotado'].includes(p.status); const c = cat.SHOP_CATEGORIES[p.category] || {}; %>
+<a class="pcard <%= sold ? 'sold' : '' %>" href="/tienda/p/<%= p.slug %>">
+  <div class="flags">
+    <span class="cond cond-<%= p.condition %>"><%= cat.PRODUCT_CONDITIONS[p.condition].label %></span>
+    <% if (p.kind === 'pc_armada') { %><span class="cond flag-dark">Armada por nosotros</span><% } %>
+    <% if (p.status === 'reservado') { %><span class="cond flag-red">Reservado</span><% } %>
+    <% if (sold) { %><span class="cond flag-dark"><%= p.status === 'agotado' ? 'Sin stock' : 'Vendido' %></span><% } %>
+    <% if (p.is_demo) { %><span class="cond flag-demo">Demo</span><% } %>
+  </div>
+  <div class="pimg"><% if (p.photo_id) { %><img src="/tienda/fotos/<%= p.photo_id %>?thumb=1" alt="<%= p.title %>" loading="lazy"><% } else { %><svg class="icon"><use href="#i-<%= c.icon || 'box' %>"/></svg><% } %></div>
+  <div class="pbody">
+    <span class="pcat"><%= c.label %><%= p.brand ? ' · ' + p.brand : '' %></span>
+    <h3><%= p.title %></h3>
+    <% if (!sold) { %><span class="price"><%= p.price_cents ? fmt.money(p.price_cents) : 'Consultar' %></span><% } else { %><span class="price muted" style="font-size:.95rem">Vendido<%= p.sold_at ? ' el ' + fmt.date(p.sold_at) : '' %></span><% } %>
+  </div>
+</a>

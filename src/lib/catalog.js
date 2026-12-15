@@ -98,3 +98,6 @@ const EVENTS = {
 };
 module.exports.EVENTS = EVENTS;
 module.exports.eventLabel = (h) => EVENTS[h.event] || (STATUSES[h.to_status] ? STATUSES[h.to_status].label : h.event);
+
+// Etapa 2: tienda, inventario y consignaciones
+Object.assign(module.exports, require('./shopCatalog'));

@@ -28,11 +28,12 @@ async function signature() {
 
 (async () => {
   await db.migrate.latest();
+  if (config.isProd) throw new Error('No se cargan datos demo con NODE_ENV=production.');
   if (await db('users').where({ username: 'admin.demo' }).first()) {
-    console.log('Los datos de demostración ya estaban cargados. Nada para hacer.');
+    if (await db('products').where({ is_demo: true }).first()) console.log('Los datos de demostración ya estaban cargados. Nada para hacer.');
+    else await seedShop(); // base demo de la etapa 1: agrega solo la tienda
     return db.destroy();
   }
-  if (config.isProd) throw new Error('No se cargan datos demo con NODE_ENV=production.');
   const pwd = config.demoPassword;
   const mk = (username, full_name, role) => users.createUser({ username, full_name, role, password: pwd, email: `${username}@example.com` }, null, { isDemo: true, skipPolicy: true });
   const u = {
@@ -121,5 +122,85 @@ async function signature() {
   console.log(`Usuarios (contraseña: DEMO_PASSWORD = "${pwd}"): admin.demo · tecnico.demo · vendedor1.demo · vendedor2.demo`);
   console.log('Tickets demo (portal /seguimiento):');
   for (const [n, c, s] of codes) console.log(`  ${n}  código ${c}  → ${s}`);
+  await seedShop();
   await db.destroy();
 })().catch(async (e) => { console.error(e); await db.destroy(); process.exit(1); });
+
+/**
+ * Tienda demo: productos propios, una consignación vendida y liquidada, otra publicada, una PC armada y consultas.
+ * Todo marcado is_demo, con "[DEMO]" en el nombre y fotos que dicen "FOTO DEMO". Las fichas técnicas son
+ * ilustrativas y lo aclaran: no describen equipos reales en venta.
+ */
+async function seedShop() {
+  const products = require('../src/services/shop/products');
+  const consignments = require('../src/services/shop/consignments');
+  const builds = require('../src/services/shop/builds');
+  const sales = require('../src/services/shop/sales');
+  const inquiries = require('../src/services/shop/inquiries');
+  const userRow = (username) => db('users').where({ username }).first();
+  const asActor = (x) => ({ userId: x.id, type: 'staff', label: `${x.full_name} (${x.role})`, name: x.full_name, ip: '127.0.0.1', ua: 'seed-demo' });
+  const admin = await userRow('admin.demo'); const tech = await userRow('tecnico.demo'); const s1 = await userRow('vendedor1.demo');
+  const A = asActor(admin); const T = asActor(tech); const S1 = asActor(s1);
+  const web = { type: 'anonimo', label: 'Visitante web', ip: '127.0.0.1', ua: 'seed-demo' };
+  const note = 'Publicación de DEMOSTRACIÓN: no es un producto real en venta.';
+  const deadline = new Date(Date.now() + 45 * 86400000).toISOString().slice(0, 10);
+  const own = async (input, label, color) => {
+    const r = await products.createProduct({ warranty: '3 meses', description: note, ...input }, [await photo(label, color)], A, { isDemo: true });
+    return r.id;
+  };
+  const cpu = await own({ category: 'procesadores', title: 'Procesador AMD Ryzen 5 5600 [DEMO]', brand: 'AMD', model: 'Ryzen 5 5600', condition: 'nuevo', origin: 'compra_reventa', stock_qty: '4', cost: '150000', price: '195000', supplier: 'Proveedor demo', warranty: '12 meses (fabricante)', featured: 'on', specs: { 0: { label: 'Núcleos / hilos', value: '6 / 12' }, 1: { label: 'Zócalo', value: 'AM4' } } }, 'Ryzen 5 5600', '#7a1010');
+  const ram = await own({ category: 'memorias_ram', title: 'Memoria RAM 16 GB (2x8) DDR4 3200 [DEMO]', brand: 'Kingston', model: 'Fury Beast', condition: 'nuevo', origin: 'compra_reventa', stock_qty: '6', cost: '42000', price: '58000', supplier: 'Proveedor demo', warranty: '12 meses' }, 'RAM DDR4', '#333');
+  const ssd = await own({ category: 'ssd', title: 'SSD NVMe 1 TB usado [DEMO]', brand: 'WD', model: 'SN570', condition: 'usado', usage_time: '1 año aprox.', origin: 'compra_usado', cost: '35000', price: '52000', warranty: '30 días' }, 'SSD NVMe', '#2b2b2b');
+  await products.addTest(ssd, { test_name: 'Lectura SMART (CrystalDiskInfo)', result: 'ok', details: 'Salud 96 % (dato de demostración)' }, T);
+  const mon = await own({ category: 'monitores', title: 'Monitor 24" 144 Hz reacondicionado [DEMO]', brand: 'LG', model: '24GN600', condition: 'reacondicionado', origin: 'reacondicionado', cost: '120000', price: '185000', warranty: '90 días por el taller' }, 'Monitor 24', '#1f1f1f');
+  await products.addTest(mon, { test_name: 'Prueba de píxeles muertos', result: 'observacion', details: 'Sin píxeles muertos; leve marca en el marco inferior (demo)' }, T);
+  for (const id of [cpu, ram, ssd, mon]) await products.publish(id, A);
+
+  // PC armada con componentes del inventario
+  const pc = await builds.createBuild({
+    category: 'pc_gamer', title: 'PC Gamer Ryzen 5 + RX 6600 [DEMO]', condition: 'nuevo', warranty: '12 meses por armado', description: note, featured: 'on',
+    parts: { 0: { slot: 'cpu', product_id: cpu }, 1: { slot: 'ram', product_id: ram }, 2: { slot: 'gpu', description: 'Radeon RX 6600 8 GB (demo)', quantity: '1', cost: '280000' }, 3: { slot: 'motherboard', description: 'Placa madre B550M (demo)', quantity: '1', cost: '110000' }, 4: { slot: 'psu', description: 'Fuente 650 W 80+ Bronze (demo)', quantity: '1', cost: '60000' } },
+    labor: '40000', other_costs: '8000', other_costs_detail: 'Cables y pasta térmica', price: '900000',
+  }, [await photo('PC Gamer armada', '#8b0000')], A, { isDemo: true });
+  await products.publish(pc.id, A);
+
+  // Consignación 1: recibida, publicada, vendida, cobrada y liquidada
+  const owner = { first_name: 'Propietario', last_name: 'Uno [DEMO]', phone: '11 0000-0101', doc_number: '20000101', email: 'propietario1.demo@example.com' };
+  const c1 = await consignments.receive({
+    owner, owner_consent: 'on', category: 'placas_video', title: 'Placa de video RTX 3060 Ti usada [DEMO]', brand: 'ASUS', model: 'DUAL 3060 Ti', condition: 'usado', usage_time: '2 años',
+    physical_condition: 'Buen estado general (demo).', warranty: '30 días', description: note,
+    tests: { 0: { test_name: 'FurMark 30 min', result: 'ok', details: 'Sin artefactos (demo)' } },
+    agreed_price: '250000', list_price: '300000', commission_type: 'porcentaje', commission_rate: '15', deadline_at: deadline,
+  }, [await photo('RTX 3060 Ti', '#202020')], A, { isDemo: true });
+  await consignments.transition(c1.id, 'pendiente_revision', A);
+  await consignments.transition(c1.id, 'aprobado', A);
+  const c1row = await db('consignments').where({ id: c1.id }).first();
+  await products.publish(c1row.product_id, A);
+  const q = await inquiries.createPublic(c1row.product_id, { name: 'Interesado [DEMO]', phone: '11 0000-0202', message: '¿Sigue disponible? (consulta de demostración)', privacy_consent: 'on' }, web);
+  const sale = await sales.createSale({
+    inquiry_id: String(q), client: { first_name: 'Comprador', last_name: 'Uno [DEMO]', phone: '11 0000-0202', email: 'comprador1.demo@example.com' }, client_consent: 'on',
+    items: { 0: { product_id: String(c1row.product_id), discount: '20000' } }, payment_method: 'transferencia', paid_now: '280000', payment_reference: 'DEMO-VT-1', delivered_now: 'on',
+  }, S1, s1, { isDemo: true });
+  await consignments.settle(c1.id, { method: 'transferencia', reference: 'DEMO-LQ-1' }, A);
+
+  // Consignación 2: recibida y pendiente de revisión (sin condiciones: no se puede publicar)
+  const c2 = await consignments.receive({
+    owner: { first_name: 'Propietaria', last_name: 'Dos [DEMO]', phone: '11 0000-0303', doc_number: '20000303' }, owner_consent: 'on',
+    category: 'fuentes', title: 'Fuente 750 W 80+ Gold usada [DEMO]', brand: 'Corsair', model: 'RM750', condition: 'usado', physical_condition: 'Sin cables originales (demo).', warranty: '30 días', description: note,
+  }, [await photo('Fuente 750 W', '#404040')], A, { isDemo: true });
+  await consignments.transition(c2.id, 'pendiente_revision', A);
+
+  // Venta de un producto propio con pago parcial
+  const sale2 = await sales.createSale({
+    client: { first_name: 'Comprador', last_name: 'Dos [DEMO]', phone: '11 0000-0404' }, client_consent: 'on',
+    items: { 0: { product_id: String(ram), quantity: '2' } }, payment_method: 'efectivo', paid_now: '50000',
+  }, S1, s1, { isDemo: true });
+  await inquiries.createInternal({ product_id: String(pc.id), name: 'Consulta telefónica [DEMO]', phone: '11 0000-0505', message: 'Pregunta si acepta tarjeta en cuotas (demo).', channel: 'telefono' }, S1, s1);
+
+  console.log('\n=== TIENDA DEMO ===');
+  console.log(`Consignación ${c1.number} (liquidada) · código propietario ${c1.accessCode}`);
+  console.log(`Consignación ${c2.number} (pendiente de revisión) · código propietario ${c2.accessCode}`);
+  console.log(`Venta ${sale.number} · código comprador ${sale.accessCode}`);
+  console.log(`Venta ${sale2.number} (pago parcial) · código comprador ${sale2.accessCode}`);
+  console.log('Tienda pública: /tienda · Panel: /inventario');
+}

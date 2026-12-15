@@ -49,3 +49,7 @@ seguras (p. ej. cancelar antes del ingreso) y exige motivo.
 | Seguimiento comercial y ventas | ✔ (seguim.) | | ✔ | |
 | Usuarios, auditoría, notificaciones | ✔ | | | |
 | Ver datos de contacto del cliente | ✔ | | ✔ | |
+
+## Tienda (etapa 2)
+
+Los estados de productos, consignaciones, ventas y consultas, y los permisos de la tienda están en [TIENDA.md](TIENDA.md).

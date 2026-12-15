@@ -1,0 +1,26 @@
+<% const isNew = !p; %>
+<div class="page-title"><div><h1><%= isNew ? 'Nuevo producto propio' : 'Editar ' + p.code %></h1><p><%= isNew ? 'Compra para reventa, compra de usado o reacondicionado. Para consignaciones y PC armadas usá su módulo.' : p.title %></p></div><a class="btn btn-ghost" href="<%= isNew ? '/inventario' : '/inventario/productos/' + p.id %>"><svg class="icon"><use href="#i-back"/></svg> Volver</a></div>
+<form class="card accent" method="post" action="<%= isNew ? '/inventario/productos' : '/inventario/productos/' + p.id %>" <%= isNew ? 'enctype=multipart/form-data' : '' %>>
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <% if (!isNew) { %><input type="hidden" name="kind" value="<%= p.kind %>"><% } %>
+  <%- include('_product-fields', { v: p, cats: p && p.kind === 'pc_armada' ? ['pc_gamer', 'equipos'] : null }) %>
+  <% if (isNew) { %>
+  <hr class="divider"><h3>Procedencia, costo y stock</h3>
+  <div class="grid-3">
+    <div class="field"><label class="req" for="po">Procedencia</label><select id="po" name="origin" required><% ['compra_reventa', 'compra_usado', 'reacondicionado'].forEach(function (k) { %><option value="<%= k %>" <%= (old.origin || 'compra_reventa') === k ? 'selected' : '' %>><%= cat.PRODUCT_ORIGINS[k].label %></option><% }) %></select></div>
+    <div class="field"><label class="req" for="pcost">Costo de adquisición unitario $</label><input id="pcost" type="text" name="cost" required inputmode="decimal" value="<%= old.cost || '' %>"><div class="hint">Solo lo ve la administración. Se usa para márgenes.</div></div>
+    <div class="field"><label for="pq">Stock inicial</label><input id="pq" type="number" name="stock_qty" min="0" max="9999" value="<%= old.stock_qty || 1 %>"><div class="hint">Los usados y reacondicionados son siempre unidad única.</div></div>
+    <label class="check field span-2"><input type="checkbox" name="is_unique" <%= old.is_unique ? 'checked' : '' %>> <span>Unidad única con número de serie propio (se vende una sola vez)</span></label>
+    <div class="field"><label for="psup">Proveedor (registra la compra)</label><input id="psup" type="text" name="supplier" maxlength="160" value="<%= old.supplier || '' %>"></div>
+    <div class="field"><label for="psd">CUIT/DNI del proveedor</label><input id="psd" type="text" name="supplier_doc" inputmode="numeric" value="<%= old.supplier_doc || '' %>"></div>
+    <div class="field"><label for="pinv">Factura / comprobante</label><input id="pinv" type="text" name="invoice_ref" maxlength="80" value="<%= old.invoice_ref || '' %>"></div>
+  </div>
+  <hr class="divider">
+  <%- include('../partials/dropzone', { label: 'Fotografías reales del producto', accept: 'image/jpeg,image/png,image/webp', hint: 'JPG, PNG o WEBP. Se eliminan los metadatos (ubicación, etc.). La primera es la foto principal. Hace falta al menos una para publicar.' }) %>
+  <% } else if (p.ownership === 'propio' && p.kind !== 'pc_armada') { %>
+  <div class="grid-3"><div class="field"><label for="pcost">Costo de adquisición unitario $</label><input id="pcost" type="text" name="cost" inputmode="decimal" value="<%= p.cost_cents !== null ? (Number(p.cost_cents) / 100).toFixed(2).replace('.', ',') : '' %>"></div></div>
+  <% } else if (p.ownership === 'consignacion') { %>
+  <div class="alert alert-info"><svg class="icon"><use href="#i-info"/></svg><div>Producto en consignación: el precio no puede ser menor que el mínimo acordado con el propietario. Las condiciones se editan en la consignación.</div></div>
+  <% } %>
+  <button class="btn btn-primary btn-lg" type="submit"><svg class="icon"><use href="#i-check"/></svg> <%= isNew ? 'Guardar producto' : 'Guardar cambios' %></button>
+</form>

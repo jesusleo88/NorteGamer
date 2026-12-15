@@ -5,6 +5,15 @@
   <div class="stat"><p class="label">Firmas pendientes</p><div class="value"><%= pendingSign %></div><div class="sub">presupuestos y actas</div></div>
   <div class="stat"><p class="label">Listos para entregar</p><div class="value"><%= counts.listo_entrega || 0 %></div></div>
 </div>
+<div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-store"/></svg> Tienda</h2><a class="btn btn-ghost btn-sm" href="/inventario/reportes">Reportes</a></div>
+  <div class="btn-row">
+    <a class="btn btn-outline btn-sm" href="/inventario?estado=publicado"><%= shop.published %> publicados</a>
+    <a class="btn btn-<%= shop.inquiries ? 'primary' : 'outline' %> btn-sm" href="/inventario/consultas"><%= shop.inquiries %> consultas nuevas</a>
+    <a class="btn btn-outline btn-sm" href="/inventario/consignaciones"><%= shop.toReview %> consignaciones por revisar o publicar</a>
+    <a class="btn btn-<%= shop.toSettle ? 'dark' : 'outline' %> btn-sm" href="/inventario/consignaciones?estado=pendiente_liquidacion"><%= shop.toSettle %> por liquidar</a>
+    <a class="btn btn-outline btn-sm" href="/inventario/ventas"><%= shop.unpaid %> ventas con saldo</a>
+  </div>
+</div>
 <div class="cols"><div>
   <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-chart"/></svg> Tickets por estado</h2><a class="btn btn-ghost btn-sm" href="/panel/tickets?vista=todos">Ver todos</a></div>
     <% const max = Math.max(1, ...Object.values(counts)); %>

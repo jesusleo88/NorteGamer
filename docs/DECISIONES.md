@@ -12,3 +12,14 @@
 10. **Separación de funciones**: el técnico ejecuta y documenta el trabajo; administración no carga tareas en su nombre; el comercial no registra pagos ni recepciones.
 11. **Datos de demostración identificados**: usuarios `*.demo`, clientes `[DEMO]`, tickets con insignia DEMO, banda roja en el panel y marca de agua "DEMOSTRACIÓN" en los PDF. El seed se niega a ejecutarse con `NODE_ENV=production`.
 12. **Textos legales modelo** (condiciones del acta, privacidad) marcados para revisión del asesor legal.
+
+## Etapa 2 (tienda)
+
+13. **La tienda es un módulo del mismo monolito** (`services/shop/*`, `routes/shop.js`, `routes/inventory.js`), con las mismas sesiones, roles, auditoría y clientes. El propietario de una consignación y el comprador son `clients`, igual que en el servicio técnico.
+14. **Unidad única para usados, reacondicionados, PC armadas y consignaciones**: cada unidad es un producto con su propio código, serie, fotos y pruebas. Lo nuevo con stock usa cantidad.
+15. **Descuento de stock atómico** (`UPDATE … WHERE stock_qty >= n` dentro de la transacción de la venta): imposible vender dos veces la misma unidad, aun con dos vendedores al mismo tiempo.
+16. **Costo congelado en la venta** (`shop_sale_items.unit_cost_cents`): el margen histórico no cambia si después se actualiza el costo del producto.
+17. **Reparto de consignación calculado en el servidor** al vender (porcentaje redondeado al centavo o monto fijo) y guardado en la venta y en la consignación; la pantalla solo muestra una vista previa.
+18. **Publicación con bloqueos en el servidor**: sin precio, garantía, stock, foto o (en consignación) condiciones aprobadas, no se publica.
+19. **Comprobantes de la tienda con el mismo esquema de snapshot + hash + versión** que los documentos de la etapa 1 (`shop_documents`), sin firma digital.
+20. **Sin pagos online** hasta autorización expresa; los cobros se registran manualmente igual que en el taller.

@@ -1,0 +1,69 @@
+<% const st = cat.CONSIGNMENT_STATUSES[c.status]; const open = ['recibido', 'pendiente_revision', 'aprobado', 'publicado'].includes(c.status); %>
+<div class="ticket-head">
+  <div class="btn-row" style="justify-content:space-between;align-items:flex-start">
+    <div><div class="num"><%= c.number %></div><h1 style="margin:.2rem 0 .4rem;font-size:1.3rem"><%= product.title %></h1>
+      <div class="btn-row" style="gap:.35rem"><span class="badge b-<%= st.color %>"><%= st.label %></span><span class="cond cond-<%= product.condition %>"><%= cat.PRODUCT_CONDITIONS[product.condition].label %></span><% if (c.overdue) { %><span class="badge b-red">Acuerdo vencido</span><% } %><% if (c.is_demo) { %><span class="badge b-demo">DEMO</span><% } %></div></div>
+    <a class="btn btn-sm btn-outline" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.3)" href="/inventario/productos/<%= product.id %>"><svg class="icon"><use href="#i-box"/></svg> Producto <%= product.code %></a>
+  </div>
+  <dl class="meta">
+    <div><dt>Propietario</dt><dd><%= owner.first_name %> <%= owner.last_name %></dd></div>
+    <div><dt>Teléfono</dt><dd><%= owner.phone %></dd></div>
+    <div><dt>DNI / CUIT</dt><dd><%= owner.doc_number || '—' %></dd></div>
+    <div><dt>Recibido</dt><dd><%= fmt.date(c.received_at) %><%= receivedBy ? ' · ' + receivedBy.full_name : '' %></dd></div>
+    <div><dt>Vence</dt><dd class="<%= c.overdue ? 'due' : '' %>"><%= c.deadline_at ? c.deadline_at.split('-').reverse().join('/') : 'Sin acordar' %></dd></div>
+  </dl>
+</div>
+
+<div class="cols"><div>
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-handshake"/></svg> Condiciones y reparto</h2></div>
+    <% if (!c.terms_ok) { %><div class="alert alert-warn"><svg class="icon"><use href="#i-alert"/></svg><div><strong>Condiciones pendientes.</strong> No se puede aprobar ni publicar hasta registrarlas.</div></div>
+    <% } else { %>
+      <dl class="kv kv-3"><div><dt>Precio mínimo acordado</dt><dd><%= fmt.money(c.agreed_price_cents) %></dd></div><div><dt>Precio de publicación</dt><dd><%= fmt.money(c.list_price_cents) %></dd></div><div><dt>Comisión</dt><dd><%= c.commission_type === 'fijo' ? 'Fija ' + fmt.money(c.commission_fixed_cents) : (c.commission_rate_bp / 100).toLocaleString('es-AR') + ' % del precio' %></dd></div></dl>
+      <% if (c.terms_notes) { %><p class="small muted" style="margin-top:.6rem"><%= c.terms_notes %></p><% } %>
+      <% if (c.sale_price_cents) { %>
+        <h3 style="margin-top:1rem">Venta <% if (sale) { %><a class="mono" href="/inventario/ventas/<%= sale.id %>"><%= sale.number %></a><% } %></h3>
+        <div class="split-box"><div><small>Precio de venta</small><span class="money-big"><%= fmt.money(c.sale_price_cents) %></span></div><div class="biz"><small>Comisión del negocio</small><span class="money-big"><%= fmt.money(c.commission_cents) %></span></div></div>
+        <div class="split-box" style="margin-top:.6rem;grid-template-columns:1fr"><div><small>Corresponde al propietario</small><span class="money-big"><%= fmt.money(c.owner_amount_cents) %></span><% if (sale) { %><div class="xsmall muted">Cobro de la venta: <%= cat.SALE_PAYMENT_STATUSES[sale.payment_status].label %></div><% } %></div></div>
+      <% } else if (c.expected) { %>
+        <div class="split-box" style="margin-top:1rem"><div><small>Si se vende a <%= fmt.money(c.list_price_cents) %>, comisión</small><span class="money-big"><%= fmt.money(c.expected.business) %></span></div><div class="biz"><small>Para el propietario</small><span class="money-big"><%= fmt.money(c.expected.owner) %></span></div></div>
+      <% } %>
+    <% } %>
+    <% if (['recibido', 'pendiente_revision', 'aprobado', 'publicado'].includes(c.status)) { %>
+    <details class="panel" style="margin-top:1rem" <%= c.terms_ok ? '' : 'open' %>><summary><svg class="icon"><use href="#i-pen"/></svg> <%= c.terms_ok ? 'Modificar condiciones' : 'Registrar condiciones' %></summary><div class="panel-body">
+      <form method="post" action="/inventario/consignaciones/<%= c.id %>/condiciones" data-calc="consignacion"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <%- include('_terms-fields', { c: c }) %>
+        <button class="btn btn-primary" type="submit" style="margin-top:1rem">Guardar condiciones y emitir comprobante</button></form></div></details><% } %>
+  </div>
+
+  <% if (settlement) { %><div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-cash"/></svg> Liquidación <span class="mono"><%= settlement.number %></span></h2></div>
+    <dl class="kv kv-3"><div><dt>Pagado al propietario</dt><dd><%= fmt.money(settlement.owner_amount_cents) %></dd></div><div><dt>Comisión</dt><dd><%= fmt.money(settlement.commission_cents) %></dd></div><div><dt>Fecha</dt><dd><%= fmt.dateTime(settlement.paid_at) %></dd></div><div><dt>Medio</dt><dd><%= cat.PAYMENT_METHODS[settlement.method] %></dd></div><div><dt>Referencia</dt><dd><%= settlement.reference || '—' %></dd></div></dl></div><% } %>
+
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-file"/></svg> Comprobantes</h2></div>
+    <div class="queue"><% docs.forEach(function (d) { %><a class="queue-item" href="/inventario/consignaciones/<%= c.id %>/documentos/<%= d.id %>.pdf" target="_blank" rel="noopener"><span class="q-ico"><svg class="icon"><use href="#i-file"/></svg></span><div class="q-body"><div class="q-title"><%= cat.SHOP_DOC_TYPES[d.type].label %> <% if (d.status !== 'emitido') { %><span class="badge b-slate">Reemplazado</span><% } %></div><div class="q-sub mono"><%= d.code %> · <%= fmt.dateTime(d.created_at) %></div></div><svg class="icon"><use href="#i-download"/></svg></a><% }) %></div></div>
+
+  <div class="card"><div class="card-head"><h2><svg class="icon"><use href="#i-history"/></svg> Línea de tiempo</h2></div><%- include('../partials/cons-timeline', { events: events }) %></div>
+</div><div>
+  <div class="card accent"><div class="card-head"><h3><svg class="icon"><use href="#i-bolt"/></svg> Próxima acción</h3></div><div class="stack">
+    <% if (c.status === 'recibido') { %><form method="post" action="/inventario/consignaciones/<%= c.id %>/estado"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="to" value="pendiente_revision"><button class="btn btn-dark btn-block" type="submit">Iniciar revisión y pruebas</button></form><% } %>
+    <% if (c.status === 'pendiente_revision') { %><p class="small muted">Registrá las pruebas en el <a href="/inventario/productos/<%= product.id %>#pruebas">producto</a> y las condiciones. Luego aprobá.</p>
+      <form method="post" action="/inventario/consignaciones/<%= c.id %>/estado"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="to" value="aprobado"><button class="btn btn-primary btn-block" type="submit" <%= c.terms_ok ? '' : 'disabled' %>>Aprobar para publicar</button></form>
+      <% if (!c.terms_ok) { %><p class="hint">Falta registrar las condiciones acordadas.</p><% } %><% } %>
+    <% if (c.status === 'aprobado') { %><a class="btn btn-primary btn-block" href="/inventario/productos/<%= product.id %>">Publicar desde el producto</a>
+      <form method="post" action="/inventario/consignaciones/<%= c.id %>/estado"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="to" value="pendiente_revision"><button class="btn btn-ghost btn-block" type="submit">Volver a revisión</button></form><% } %>
+    <% if (['publicado', 'reservado'].includes(c.status)) { %><a class="btn btn-dark btn-block" href="/inventario/ventas/nueva?producto=<%= product.id %>"><svg class="icon"><use href="#i-cart"/></svg> Registrar venta</a><% } %>
+    <% if (c.status === 'vendido') { %><p class="small">Vendido. Cuando la venta esté <strong>cobrada en su totalidad</strong> se habilita la liquidación al propietario.</p><% if (sale) { %><a class="btn btn-outline btn-block" href="/inventario/ventas/<%= sale.id %>">Ver venta y cobros</a><% } %><% } %>
+    <% if (c.status === 'pendiente_liquidacion') { %>
+      <form method="post" action="/inventario/consignaciones/<%= c.id %>/liquidar"><input type="hidden" name="_csrf" value="<%= csrfToken %>">
+        <p class="small">Pagar al propietario <strong class="money-big" style="font-size:1.1rem"><%= fmt.money(c.owner_amount_cents) %></strong></p>
+        <div class="field"><label class="req">Medio de pago</label><select name="method" required><% Object.entries(cat.PAYMENT_METHODS).forEach(function (e) { %><option value="<%= e[0] %>"><%= e[1] %></option><% }) %></select></div>
+        <div class="field"><label>Referencia</label><input type="text" name="reference" maxlength="120" placeholder="N.º de transferencia, recibo…"></div>
+        <div class="field"><label>Fecha y hora</label><input type="datetime-local" name="paid_at"></div>
+        <div class="field"><label>Notas</label><input type="text" name="notes" maxlength="1000"></div>
+        <button class="btn btn-primary btn-block" type="submit" data-confirm="¿Registrar el pago de <%= fmt.money(c.owner_amount_cents) %> al propietario? Se emite el comprobante de liquidación.">Registrar liquidación</button></form><% } %>
+    <% if (['liquidado', 'retirado'].includes(c.status)) { %><p class="small muted">Consignación cerrada.</p><% } %>
+  </div></div>
+  <div class="card"><div class="card-head"><h3>Estado físico al recibir</h3></div><p class="small" style="white-space:pre-line"><%= c.physical_condition %></p><% if (c.accessories) { %><p class="small"><strong>Accesorios:</strong> <%= c.accessories %></p><% } %></div>
+  <% if (open) { %><details class="panel"><summary><svg class="icon"><use href="#i-back"/></svg> Retiro por el propietario</summary><div class="panel-body">
+    <form method="post" action="/inventario/consignaciones/<%= c.id %>/retiro" data-confirm="¿Registrar el retiro? El producto sale del inventario y de la tienda."><input type="hidden" name="_csrf" value="<%= csrfToken %>"><div class="field"><label class="req">Quién retira y observaciones</label><input type="text" name="notes" required maxlength="500"></div><button class="btn btn-danger-outline btn-block" type="submit">Registrar retiro</button></form></div></details><% } %>
+  <form method="post" action="/inventario/consignaciones/<%= c.id %>/codigo" data-confirm="¿Generar un nuevo código? El anterior deja de funcionar."><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-ghost btn-block btn-sm" type="submit"><svg class="icon"><use href="#i-lock"/></svg> Regenerar código del propietario</button></form>
+</div></div>

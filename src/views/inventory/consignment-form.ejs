@@ -1,0 +1,39 @@
+<div class="page-title"><div><h1>Recibir producto en consignación</h1><p>Se genera la consignación (CS-…), el producto en el inventario, el comprobante de recepción en PDF y un código para que el propietario siga el estado.</p></div><a class="btn btn-ghost" href="/inventario/consignaciones"><svg class="icon"><use href="#i-back"/></svg> Volver</a></div>
+<form method="post" action="/inventario/consignaciones" enctype="multipart/form-data" data-calc="consignacion">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="card accent"><div class="form-step"><span class="n">1</span><h2>Propietario</h2></div>
+    <div class="field"><label>Cliente ya registrado</label><select name="owner_client_id" data-toggle="#owner-new" data-when=""><option value="">— Es un propietario nuevo (completar abajo) —</option><% owners.forEach(function (o) { %><option value="<%= o.id %>" <%= String(old.owner_client_id) === String(o.id) ? 'selected' : '' %>><%= o.last_name %>, <%= o.first_name %> · DNI <%= o.doc_number || '—' %> · <%= o.phone %></option><% }) %></select></div>
+    <div id="owner-new"><div class="grid-3">
+      <div class="field"><label class="req">Nombre</label><input type="text" name="owner[first_name]" maxlength="80" value="<%= (old.owner || {}).first_name || '' %>"></div>
+      <div class="field"><label class="req">Apellido</label><input type="text" name="owner[last_name]" maxlength="80" value="<%= (old.owner || {}).last_name || '' %>"></div>
+      <div class="field"><label class="req">DNI / CUIT</label><input type="text" name="owner[doc_number]" inputmode="numeric" value="<%= (old.owner || {}).doc_number || '' %>"></div>
+      <div class="field"><label class="req">Teléfono</label><input type="tel" name="owner[phone]" value="<%= (old.owner || {}).phone || '' %>"></div>
+      <div class="field"><label>Email</label><input type="email" name="owner[email]" value="<%= (old.owner || {}).email || '' %>"></div>
+      <div class="field"><label>Domicilio</label><input type="text" name="owner[address]" maxlength="200" value="<%= (old.owner || {}).address || '' %>"></div>
+      <div class="field"><label>Localidad</label><input type="text" name="owner[city]" maxlength="100" value="<%= (old.owner || {}).city || '' %>"></div>
+      <label class="check field span-2"><input type="checkbox" name="owner_consent"> <span>El propietario acepta el tratamiento de sus datos (Ley 25.326).</span></label>
+    </div></div>
+  </div>
+  <div class="card"><div class="form-step"><span class="n">2</span><h2>Producto</h2></div>
+    <%- include('_product-fields', { v: { condition: 'usado' }, cats: Object.keys(cat.SHOP_CATEGORIES), showPrice: false }) %>
+  </div>
+  <div class="card"><div class="form-step"><span class="n">3</span><h2>Estado y recepción</h2></div>
+    <div class="grid-2">
+      <div class="field span-2"><label class="req">Estado físico</label><textarea name="physical_condition" required minlength="5" maxlength="3000" placeholder="Ej.: Sin golpes. Leve desgaste en el backplate. Ventiladores sin ruido. Caja original."><%= old.physical_condition || '' %></textarea></div>
+      <div class="field"><label>Accesorios entregados</label><input type="text" name="accessories" maxlength="1000" value="<%= old.accessories || '' %>" placeholder="Ej.: caja, adaptador de corriente"></div>
+      <div class="field"><label>Fecha de recepción</label><input type="date" name="received_at" value="<%= old.received_at || '' %>"><div class="hint">Vacío = hoy.</div></div>
+    </div>
+    <h3>Pruebas realizadas en la recepción</h3>
+    <div data-rows><div class="rows"><div class="row-item row-grid test"><div class="field"><label class="small">Prueba</label><input type="text" name="tests[0][test_name]" maxlength="160" placeholder="Ej.: Estrés FurMark 20 min"></div><div class="field"><label class="small">Resultado</label><select name="tests[0][result]"><% Object.entries(cat.TEST_RESULTS).forEach(function (e) { %><option value="<%= e[0] %>"><%= e[1].label %></option><% }) %></select></div><div class="field"><label class="small">Detalle</label><input type="text" name="tests[0][details]" maxlength="2000"></div><button class="btn btn-ghost btn-sm" type="button" data-remove-row aria-label="Quitar"><svg class="icon"><use href="#i-x"/></svg></button></div></div>
+      <template><div class="row-item row-grid test"><div class="field"><label class="small">Prueba</label><input type="text" name="tests[__i__][test_name]" maxlength="160"></div><div class="field"><label class="small">Resultado</label><select name="tests[__i__][result]"><% Object.entries(cat.TEST_RESULTS).forEach(function (e) { %><option value="<%= e[0] %>"><%= e[1].label %></option><% }) %></select></div><div class="field"><label class="small">Detalle</label><input type="text" name="tests[__i__][details]" maxlength="2000"></div><button class="btn btn-ghost btn-sm" type="button" data-remove-row aria-label="Quitar"><svg class="icon"><use href="#i-x"/></svg></button></div></template>
+      <button class="btn btn-outline btn-sm" type="button" data-add-row><svg class="icon"><use href="#i-plus"/></svg> Agregar prueba</button>
+      <p class="hint">Dejá vacío si todavía no se probó: se puede registrar después. Solo lo registrado se muestra como "probado".</p></div>
+    <hr class="divider">
+    <%- include('../partials/dropzone', { label: 'Fotografías del producto', accept: 'image/jpeg,image/png,image/webp', hint: 'Fotos reales del estado al recibirlo. Se eliminan los metadatos.' }) %>
+  </div>
+  <div class="card"><div class="form-step"><span class="n">4</span><h2>Condiciones acordadas</h2></div>
+    <p class="small muted">Podés registrarlas ahora o después. <strong>Sin condiciones no se puede aprobar ni publicar.</strong></p>
+    <%- include('_terms-fields', { c: null }) %>
+  </div>
+  <button class="btn btn-primary btn-lg" type="submit"><svg class="icon"><use href="#i-check"/></svg> Registrar recepción y emitir comprobante</button>
+</form>

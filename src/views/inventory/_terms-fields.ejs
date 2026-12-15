@@ -1,0 +1,11 @@
+<% const t = Object.assign({}, locals.c || {}, old || {}); const m = function (v) { return v === null || v === undefined || v === '' ? '' : (Number(v) / 100).toFixed(2).replace('.', ','); }; %>
+<div class="grid-2">
+  <div class="field"><label class="req">Precio mínimo acordado con el propietario $</label><input type="text" name="agreed_price" inputmode="decimal" value="<%= t.agreed_price !== undefined ? t.agreed_price : m(t.agreed_price_cents) %>"><div class="hint">No se vende por debajo de este precio sin autorización del propietario.</div></div>
+  <div class="field"><label class="req">Precio de publicación $</label><input type="text" name="list_price" inputmode="decimal" value="<%= t.list_price !== undefined ? t.list_price : m(t.list_price_cents) %>"></div>
+  <div class="field"><label class="req">Tipo de comisión</label><select name="commission_type" data-toggle="#com-fijo" data-when="fijo"><% Object.entries(cat.COMMISSION_TYPES).forEach(function (e) { %><option value="<%= e[0] %>" <%= t.commission_type === e[0] ? 'selected' : '' %>><%= e[1] %></option><% }) %></select></div>
+  <div class="field"><label>Comisión %</label><input type="text" name="commission_rate" inputmode="decimal" placeholder="Ej.: 15" value="<%= t.commission_rate !== undefined ? t.commission_rate : (t.commission_rate_bp ? String(t.commission_rate_bp / 100).replace('.', ',') : '') %>"></div>
+  <div class="field hidden" id="com-fijo"><label>Comisión fija $</label><input type="text" name="commission_fixed" inputmode="decimal" value="<%= t.commission_fixed !== undefined ? t.commission_fixed : m(t.commission_fixed_cents) %>"></div>
+  <div class="field"><label class="req">Fecha límite del acuerdo</label><input type="date" name="deadline_at" value="<%= t.deadline_at || '' %>"></div>
+  <div class="field span-2"><label>Notas del acuerdo</label><input type="text" name="terms_notes" maxlength="2000" value="<%= t.terms_notes || '' %>" placeholder="Ej.: acepta ofertas desde el precio mínimo; retira si no se vende"></div>
+</div>
+<div class="calc" data-calc-out></div>

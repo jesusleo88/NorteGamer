@@ -23,7 +23,15 @@ router.get('/', ah(async (req, res) => {
     db('tickets').join('clients', 'clients.id', 'tickets.client_id').whereIn('tickets.status', ['solicitud', 'rechazado', 'aceptado', 'retiro_programado']).select('tickets.*', 'clients.first_name', 'clients.last_name').orderBy('tickets.id').limit(10),
   ]);
   const open = OPEN_STATUSES.reduce((a, s) => a + (counts[s] || 0), 0);
-  res.render('admin/dashboard', { title: 'Panel de administración', counts, open, paidMonth: Number(paidMonth.s || 0), newMonth: Number(newMonth.c), pendingSign: Number(pendingSign.c), recent, ready, awaitingClient, STATUSES });
+  const c = (q) => q.count({ c: '*' }).first().then((r) => Number(r.c));
+  const shop = {
+    published: await c(db('products').whereIn('status', ['publicado', 'reservado'])),
+    inquiries: await c(db('inquiries').where({ status: 'nueva' })),
+    toReview: await c(db('consignments').whereIn('status', ['recibido', 'pendiente_revision', 'aprobado'])),
+    toSettle: await c(db('consignments').where({ status: 'pendiente_liquidacion' })),
+    unpaid: await c(db('shop_sales').where({ status: 'confirmada' }).whereNot('payment_status', 'pagado')),
+  };
+  res.render('admin/dashboard', { shop, title: 'Panel de administración', counts, open, paidMonth: Number(paidMonth.s || 0), newMonth: Number(newMonth.c), pendingSign: Number(pendingSign.c), recent, ready, awaitingClient, STATUSES });
 }));
 
 router.get('/ordenes', ah(async (req, res) => {

@@ -1,0 +1,34 @@
+<% const partRow = function (i, r) { r = r || {}; return '<div class="row-item row-grid c4">' +
+  '<div class="field"><label class="small">Tipo</label><select name="parts[' + i + '][slot]">' + Object.keys(cat.BUILD_SLOTS).map(function (k) { return '<option value="' + k + '"' + (r.slot === k ? ' selected' : '') + '>' + cat.BUILD_SLOTS[k].label + '</option>'; }).join('') + '</select></div>' +
+  '<div class="field"><label class="small">Del inventario o comprado para el armado</label><select name="parts[' + i + '][product_id]"><option value="">— Comprado para el armado (describir) —</option>' + candidates.map(function (c) { return '<option value="' + c.id + '" data-cost="' + Number(c.cost_cents || 0) + '" data-unique="' + (c.is_unique ? 1 : 0) + '">' + c.code + ' · ' + c.title.replace(/</g, '&lt;') + ' (' + fmt.money(c.cost_cents) + (c.is_unique ? '' : ' · stock ' + c.stock_qty) + ')</option>'; }).join('') + '</select>' +
+  '<input type="text" name="parts[' + i + '][description]" maxlength="200" placeholder="Descripción si es comprado para el armado" style="margin-top:.35rem"></div>' +
+  '<div class="field"><label class="small">Cant.</label><input type="number" name="parts[' + i + '][quantity]" min="1" max="99" value="1"></div>' +
+  '<div class="field"><label class="small">Costo unit. $ (externo)</label><input type="text" name="parts[' + i + '][cost]" inputmode="decimal"></div>' +
+  '<button class="btn btn-ghost btn-sm" type="button" data-remove-row aria-label="Quitar"><svg class="icon"><use href="#i-x"/></svg></button></div>'; }; %>
+<div class="page-title"><div><h1>Nueva PC armada</h1><p>Registrá los componentes (del inventario propio o comprados para el armado), la mano de obra y otros costos. El sistema calcula costo, ganancia y margen.</p></div><a class="btn btn-ghost" href="/inventario"><svg class="icon"><use href="#i-back"/></svg> Volver</a></div>
+<form method="post" action="/inventario/pc-armadas" enctype="multipart/form-data" data-calc="armado">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="cols"><div>
+    <div class="card accent"><h2>Componentes</h2>
+      <p class="small muted">Los componentes del inventario se descuentan del stock ("Usado en PC armada"). Los productos en consignación no se pueden usar.</p>
+      <div data-rows><div class="rows"><% ['cpu', 'motherboard', 'ram', 'gpu', 'storage', 'psu', 'case', 'cooling'].forEach(function (s, i) { %><%- partRow(i, { slot: s }) %><% }) %></div>
+        <template><%- partRow('__i__', {}) %></template>
+        <button class="btn btn-outline btn-sm" type="button" data-add-row><svg class="icon"><use href="#i-plus"/></svg> Agregar componente</button></div>
+    </div>
+    <div class="card"><h2>Publicación</h2>
+      <%- include('_product-fields', { v: { condition: 'nuevo', category: 'pc_gamer', warranty: '' }, cats: ['pc_gamer', 'equipos'], showPrice: false }) %>
+      <hr class="divider">
+      <%- include('../partials/dropzone', { label: 'Fotografías reales de la PC', accept: 'image/jpeg,image/png,image/webp', hint: 'JPG, PNG o WEBP. La primera es la principal.' }) %>
+    </div>
+  </div><div>
+    <div class="card" style="position:sticky;top:80px"><h3><svg class="icon"><use href="#i-chart"/></svg> Costos y precio</h3>
+      <div class="field"><label>Mano de obra $</label><input type="text" name="labor" inputmode="decimal" value="<%= old.labor || '' %>"></div>
+      <div class="field"><label>Otros costos $</label><input type="text" name="other_costs" inputmode="decimal" value="<%= old.other_costs || '' %>"></div>
+      <div class="field"><label>Detalle de otros costos</label><input type="text" name="other_costs_detail" maxlength="300" placeholder="Ej.: cables, pasta térmica, licencia" value="<%= old.other_costs_detail || '' %>"></div>
+      <div class="field"><label>Precio de venta $</label><input type="text" name="price" inputmode="decimal" value="<%= old.price || '' %>"></div>
+      <div class="calc" data-calc-out></div>
+      <button class="btn btn-primary btn-lg btn-block" type="submit" style="margin-top:1rem"><svg class="icon"><use href="#i-check"/></svg> Guardar PC armada</button>
+      <p class="hint">Queda sin publicar: revisás la ficha y la publicás desde su página.</p>
+    </div>
+  </div></div>
+</form>
