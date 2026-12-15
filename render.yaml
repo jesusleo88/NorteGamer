@@ -1,0 +1,45 @@
+# Despliegue en Render (https://render.com) con "New → Blueprint".
+# Crea el servidor web y una base PostgreSQL. Los archivos (fotos, firmas) se guardan en la base.
+# Plan gratuito: sirve para probar. Para uso real con clientes, pasar web y base a un plan pago (ver docs/DEPLOY.md).
+services:
+  - type: web
+    name: nortegamer
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: TRUST_PROXY
+        value: "1"
+      - key: DB_CLIENT
+        value: pg
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nortegamer-db
+          property: connectionString
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: STORAGE_DRIVER
+        value: db
+      - key: BRAND_NAME
+        value: NorteGamer
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_NAME
+        sync: false
+      - key: BRAND_WHATSAPP
+        sync: false
+databases:
+  - name: nortegamer-db
+    plan: free
+    region: virginia
+    databaseName: nortegamer
+    user: nortegamer

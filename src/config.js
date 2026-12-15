@@ -11,7 +11,7 @@ const config = {
   isProd,
   isTest: env === 'test',
   port: parseInt(process.env.PORT || '3000', 10),
-  appUrl: (process.env.APP_URL || 'http://localhost:3000').replace(/\/$/, ''),
+  appUrl: (process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:3000').replace(/\/$/, ''),
   brand: {
     name: process.env.BRAND_NAME || 'NorteGamer',
     tagline: process.env.BRAND_TAGLINE || 'Servicio técnico especializado en computadoras',
