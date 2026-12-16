@@ -12,6 +12,7 @@ const { getDocumentForTicket } = require('../services/documents');
 const { renderDocument } = require('../lib/pdf');
 const storage = require('../lib/storage');
 const db = require('../db/knex');
+const config = require('../config');
 const { audit, actorFromReq } = require('../lib/audit');
 const { notFound, conflict, badRequest } = require('../lib/errors');
 const { addHistory } = require('../services/workflow');
@@ -88,6 +89,26 @@ const tid = (req) => req.session.clientTicketId;
 router.get('/mi-ticket', ah(async (req, res) => {
   const data = await tickets.getTicketFull(tid(req), { forClient: true });
   res.render('portal/ticket', { title: `Ticket ${data.ticket.number}`, bodyClass: 'public', d: data, DECLARATIONS });
+}));
+
+// ── Avisos al celular (notificaciones push) ──
+const push = require('../lib/push');
+router.get('/mi-ticket/avisos/clave', ah(async (req, res) => {
+  if (!config.notify.push.enabled) return res.status(404).json({ error: 'Avisos desactivados.' });
+  res.json({ publicKey: (await push.getVapid()).publicKey });
+}));
+router.post('/mi-ticket/avisos', ah(async (req, res) => {
+  const t = await db('tickets').where({ id: tid(req) }).first();
+  const ok = await push.saveSubscription({ clientId: t.client_id, ticketId: t.id, userAgent: req.get('user-agent'),
+    subscription: { endpoint: req.body.endpoint, keys: { p256dh: req.body.p256dh, auth: req.body.auth } } });
+  if (!ok) return res.status(400).json({ error: 'No se pudo activar los avisos en este dispositivo.' });
+  await audit(actorFromReq(req), 'portal.avisos_activados', { ticketId: t.id });
+  res.json({ ok: true });
+}));
+router.post('/mi-ticket/avisos/baja', ah(async (req, res) => {
+  const t = await db('tickets').where({ id: tid(req) }).first();
+  await db('push_subscriptions').where({ endpoint: String(req.body.endpoint || ''), client_id: t.client_id }).del();
+  res.json({ ok: true });
 }));
 
 router.post('/mi-ticket/presupuestos/:qid/decidir', ah(async (req, res) => {

@@ -218,3 +218,75 @@
   };
   document.addEventListener('input', onFix); document.addEventListener('change', onFix);
 })();
+
+/* ── Avisos al celular (notificaciones push del portal del cliente) ── */
+(function () {
+  const card = document.querySelector('[data-push]');
+  if (!card) return;
+  const msg = card.querySelector('[data-push-msg]');
+  const on = card.querySelector('[data-push-on]');
+  const off = card.querySelector('[data-push-off]');
+  const ios = card.querySelector('[data-push-ios]');
+  const csrf = on.getAttribute('data-csrf');
+  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+
+  card.hidden = false;
+  if (!supported) {
+    on.hidden = true;
+    if (isIos && !standalone) { ios.hidden = false; msg.textContent = 'Para recibir avisos en iPhone primero agregá esta página a tu pantalla de inicio.'; }
+    else msg.textContent = 'Este navegador no permite avisos. Probá desde Chrome en Android o desde Safari en iPhone (agregando la página a inicio).';
+    return;
+  }
+
+  function b64ToBytes(s) {
+    const pad = '='.repeat((4 - (s.length % 4)) % 4);
+    const raw = atob((s + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  }
+  function post(url, data) {
+    const body = new URLSearchParams(Object.assign({ _csrf: csrf }, data));
+    return fetch(url, { method: 'POST', body, credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then((r) => r.json().then((j) => { if (!r.ok) throw new Error(j.error || 'Error'); return j; }));
+  }
+  function show(active) {
+    on.hidden = active; off.hidden = !active;
+    card.classList.toggle('is-on', active);
+    msg.textContent = active
+      ? '✓ Avisos activados en este celular. Te avisaremos cuando esté tu presupuesto y en cada novedad.'
+      : 'Activá los avisos y te notificamos en este celular cuando te enviemos el presupuesto y en cada novedad de tu reparación.';
+  }
+  function subData(sub) {
+    const j = sub.toJSON();
+    return { endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth };
+  }
+
+  const ready = navigator.serviceWorker.register('/sw.js', { scope: '/' }).then(() => navigator.serviceWorker.ready);
+  ready.then((reg) => reg.pushManager.getSubscription()).then((sub) => {
+    if (sub && Notification.permission === 'granted') return post('/mi-ticket/avisos', subData(sub)).then(() => show(true));
+    if (Notification.permission === 'denied') msg.textContent = 'Los avisos están bloqueados para este sitio. Habilitalos desde la configuración del navegador (ícono del candado) y recargá la página.';
+  }).catch(() => {});
+
+  on.addEventListener('click', function () {
+    on.disabled = true;
+    Promise.resolve(Notification.requestPermission()).then((perm) => {
+      if (perm !== 'granted') throw new Error('No diste permiso para mostrar avisos. Podés habilitarlo desde la configuración del navegador.');
+      return Promise.all([ready, fetch('/mi-ticket/avisos/clave', { credentials: 'same-origin' }).then((r) => r.json())]);
+    }).then(([reg, k]) => reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(k.publicKey) }))
+      .then((sub) => post('/mi-ticket/avisos', subData(sub)))
+      .then(() => show(true))
+      .catch((e) => {
+        const ours = e && e.name === 'Error' && /[áéíóúñ]|permiso|avisos/i.test(e.message);
+        msg.textContent = ours ? e.message : 'No se pudo activar los avisos en este navegador. Probá desde Chrome en Android, o desde Safari en iPhone agregando la página a inicio.';
+      })
+      .finally(() => { on.disabled = false; });
+  });
+
+  off.addEventListener('click', function () {
+    ready.then((reg) => reg.pushManager.getSubscription()).then((sub) => {
+      if (!sub) return show(false);
+      return post('/mi-ticket/avisos/baja', { endpoint: sub.endpoint }).then(() => sub.unsubscribe()).then(() => show(false));
+    }).catch((e) => { msg.textContent = e.message; });
+  });
+})();

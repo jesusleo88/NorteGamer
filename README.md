@@ -98,5 +98,6 @@ TEST_DB_CLIENT=pg TEST_DATABASE_URL=postgres://postgres@localhost:5432/st_test n
 - [docs/DECISIONES.md](docs/DECISIONES.md) — decisiones técnicas y su justificación.
 - [docs/Guia-de-uso-NorteGamer.pdf](docs/Guia-de-uso-NorteGamer.pdf) — guía de uso paso a paso para administrador, técnico y vendedores (con capturas).
 - [docs/DEPLOY.md](docs/DEPLOY.md) — cómo publicarlo en internet (Render).
+- [docs/AVISOS.md](docs/AVISOS.md) — avisos al celular del cliente por cada movimiento (WhatsApp, push del portal y email).
 - [docs/TIENDA.md](docs/TIENDA.md) — tienda, inventario, consignaciones, PC armadas, ventas, reportes y permisos.
 - [docs/ROADMAP.md](docs/ROADMAP.md) — integraciones pendientes y próximas etapas.

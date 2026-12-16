@@ -7,7 +7,6 @@ const { badRequest, conflict, notFound } = require('../lib/errors');
 const { transition, addHistory, assertStatus } = require('./workflow');
 const { createDocument, recordSignature, loadBase, DECLARATIONS } = require('./documents');
 const { audit } = require('../lib/audit');
-const { notifySafe } = require('../lib/notifier');
 
 const metaSchema = z.object({
   valid_days: z.preprocess((v) => Number(v || 7), z.number().int().min(1, 'Validez mínima: 1 día.').max(90, 'Validez máxima: 90 días.')),
@@ -93,7 +92,6 @@ async function sendQuote(ticketId, actor) {
     await audit(actor, 'presupuesto.enviar', { entity: 'quote', entityId: draft.id, ticketId, details: { version: draft.version, replaced, document: doc.code } }, trx);
     return { client, number: ticket.number };
   });
-  notifySafe({ ticketId, recipient: out.client.email, template: 'presupuesto_enviado', payload: { number: out.number, name: out.client.first_name } });
 }
 
 /** Aceptación o rechazo del presupuesto por el cliente (portal) o presencialmente. */

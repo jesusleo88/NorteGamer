@@ -14,6 +14,22 @@
   <div style="height:1rem"></div>
   <%- include('../partials/flash') %>
 
+  <%# ── Avisos al celular ── %>
+  <% if (!['cerrado', 'cancelado'].includes(t.status)) { %>
+  <div class="card push-card" id="avisos" data-push hidden>
+    <div class="push-row">
+      <div class="push-ico"><svg class="icon"><use href="#i-bell"/></svg></div>
+      <div class="push-text">
+        <strong>Avisos en tu celular</strong>
+        <p class="small muted" data-push-msg>Activá los avisos y te notificamos en este celular cuando te enviemos el presupuesto y en cada novedad de tu reparación.</p>
+      </div>
+      <button class="btn btn-primary" type="button" data-push-on data-csrf="<%= csrfToken %>">Activar avisos</button>
+      <button class="btn btn-ghost btn-sm" type="button" data-push-off data-csrf="<%= csrfToken %>" hidden>Desactivar</button>
+    </div>
+    <p class="xsmall muted" data-push-ios hidden>En iPhone: tocá <strong>Compartir</strong> → <strong>Agregar a inicio</strong>, abrí <%= brand.name %> desde el ícono y volvé a ingresar con tu ticket para activar los avisos.</p>
+  </div>
+  <% } %>
+
   <%# ── Acciones pendientes del cliente ── %>
   <% if (d.pendingQuote) { const q = d.pendingQuote; %>
   <div class="card accent" id="presupuesto">

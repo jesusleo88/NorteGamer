@@ -7,6 +7,7 @@ const db = require('../db/knex');
 const { STATUSES } = require('../lib/catalog');
 const { conflict } = require('../lib/errors');
 const { nowIso } = require('../lib/format');
+const { notifyTicketEvent } = require('../lib/notifier');
 
 const TRANSITIONS = {
   solicitud: ['presupuestado', 'cancelado'],
@@ -76,6 +77,14 @@ async function addHistory(trx, ticketId, { from = null, to, event, actor, notes 
     actor_label: actor ? (actor.type === 'staff' ? actor.name : actor.label) : 'Sistema',
     notes, visible_to_client: visible, created_at: nowIso(),
   });
+  // Cada movimiento visible para el cliente le llega como aviso al celular (una vez confirmada la transacción).
+  if (visible) afterCommit(trx, () => notifyTicketEvent(ticketId, { event, from, to, notes }));
+}
+
+/** Ejecuta fn cuando la transacción se confirma (o enseguida si no hay transacción). Nunca si se revierte. */
+function afterCommit(trx, fn) {
+  if (trx && trx.isTransaction && trx.executionPromise) trx.executionPromise.then(() => setImmediate(fn), () => {});
+  else setImmediate(fn);
 }
 
 /** Cambia el estado validando transición y reglas. Debe llamarse dentro de una transacción. */

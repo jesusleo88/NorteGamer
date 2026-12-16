@@ -8,7 +8,6 @@ const { transition, addHistory, assertStatus } = require('./workflow');
 const { createDocument, recordSignature, loadBase, DECLARATIONS, RECEPTION_TERMS } = require('./documents');
 const { prepareFiles, persistFiles } = require('./files');
 const { audit } = require('../lib/audit');
-const { notifySafe } = require('../lib/notifier');
 
 const pickupSchema = z.object({
   scheduled_at: reqStr(10, 20, 'Indicá fecha y hora del retiro'),
@@ -101,7 +100,6 @@ async function registerReception(ticketId, input, files, actor) {
     const client = await trx('clients').where({ id: ticket.client_id }).first();
     return { doc, client, number: ticket.number };
   });
-  notifySafe({ ticketId, recipient: result.client.email, template: 'firma_pendiente', payload: { number: result.number, name: result.client.first_name, doc: 'Acta de recepción' } });
   return result.doc;
 }
 

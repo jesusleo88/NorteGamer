@@ -79,7 +79,10 @@ router.get('/auditoria', ah(async (req, res) => {
 
 router.get('/notificaciones', ah(async (req, res) => {
   const list = await db('notifications').leftJoin('tickets', 'tickets.id', 'notifications.ticket_id').select('notifications.*', 'tickets.number').orderBy('notifications.id', 'desc').limit(200);
-  res.render('admin/notifications', { title: 'Notificaciones', list });
+  const cfg = require('../config').notify;
+  const devices = await db('push_subscriptions').count({ c: '*' }).first();
+  const channels = { whatsapp: require('../lib/notifier').whatsappEnabled(), push: cfg.push.enabled, pushDevices: Number(devices.c), email: cfg.driver === 'smtp' };
+  res.render('admin/notifications', { title: 'Notificaciones', list, channels });
 }));
 
 module.exports = router;

@@ -37,6 +37,11 @@ services:
         sync: false
       - key: BRAND_WHATSAPP
         sync: false
+      # Avisos por WhatsApp (opcional, ver docs/AVISOS.md)
+      - key: WHATSAPP_TOKEN
+        sync: false
+      - key: WHATSAPP_PHONE_NUMBER_ID
+        sync: false
 databases:
   - name: nortegamer-db
     plan: free

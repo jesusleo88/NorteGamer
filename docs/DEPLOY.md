@@ -18,6 +18,8 @@ Las fotos, firmas y documentos se guardan en la base (`STORAGE_DRIVER=db`), así
    - Tienda: `/tienda` · Personal: `/acceso` con el usuario y contraseña del paso 4.
 7. Desde *Usuarios* creá al técnico y a los vendedores. Después, en Render → servicio → *Environment*, podés borrar `ADMIN_PASSWORD` (el administrador ya quedó creado).
 
+**Avisos al celular de los clientes:** el push del portal funciona solo. Para WhatsApp, seguí [AVISOS.md](AVISOS.md).
+
 Cada vez que se suba un cambio a la rama `main` de GitHub, Render vuelve a publicar solo.
 
 ## Importante sobre el plan gratuito

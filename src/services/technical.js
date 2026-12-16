@@ -9,7 +9,6 @@ const { createDocument, recordSignature, loadBase, DECLARATIONS } = require('./d
 const { prepareFiles, persistFiles } = require('./files');
 const { parseInventory } = require('./reception');
 const { audit } = require('../lib/audit');
-const { notifySafe } = require('../lib/notifier');
 
 async function assignTechnician(ticketId, technicianId, actor) {
   await db.transaction(async (trx) => {
@@ -147,7 +146,6 @@ async function requestAdditional(ticketId, input, actor) {
     await audit(actor, 'adicional.solicitar', { entity: 'authorization', entityId: authId, ticketId, details: { amount, document: doc.code } }, trx);
     return { client, number: ticket.number };
   });
-  notifySafe({ ticketId, recipient: out.client.email, template: 'autorizacion_requerida', payload: { number: out.number, name: out.client.first_name } });
 }
 
 async function decideAdditional(ticketId, authId, decision, input, actor, channel) {
@@ -234,7 +232,6 @@ async function finishWork(ticketId, actor) {
     await audit(actor, 'trabajo.finalizar', { entity: 'document', entityId: doc.id, ticketId, details: { code: doc.code } }, trx);
     return { client, number: ticket.number };
   });
-  notifySafe({ ticketId, recipient: out.client.email, template: 'estado_actualizado', payload: { number: out.number, name: out.client.first_name, status: 'Listo para entregar' } });
 }
 
 module.exports = { assignTechnician, startDiagnosis, saveDiagnosis, createWorkOrder, addTask, addPart, requestAdditional, decideAdditional, saveQualityCheck, finishWork };

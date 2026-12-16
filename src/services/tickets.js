@@ -5,7 +5,6 @@ const { parse, clientSchema, equipmentSchema, requestSchema } = require('../lib/
 const { prepareFiles, persistFiles } = require('./files');
 const { addHistory, getBalance } = require('./workflow');
 const { audit } = require('../lib/audit');
-const { notifySafe } = require('../lib/notifier');
 const { nowIso } = require('../lib/format');
 const { notFound } = require('../lib/errors');
 
@@ -74,7 +73,6 @@ async function createRequest(input, actor, { channel = 'web', sellerId = null, c
   });
 
   const c = await db('clients').where({ id: result.clientId }).first();
-  notifySafe({ ticketId: result.ticketId, recipient: c.email, template: 'ticket_creado', payload: { number: result.number, name: c.first_name } });
   return { ...result, accessCode };
 }
 

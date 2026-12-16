@@ -36,6 +36,18 @@ function createApp() {
   }));
   app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: config.isProd ? '7d' : 0 }));
   app.get('/favicon.ico', (req, res) => res.redirect(301, '/static/img/favicon.svg'));
+  // Avisos al celular: service worker en la raíz (alcance de todo el sitio) y manifiesto para "Agregar a inicio".
+  app.get('/sw.js', (req, res) => {
+    res.set({ 'Cache-Control': 'no-cache', 'Service-Worker-Allowed': '/' });
+    res.type('application/javascript').sendFile(path.join(__dirname, 'public', 'js', 'sw.js'));
+  });
+  app.get('/manifest.webmanifest', (req, res) => {
+    res.type('application/manifest+json').send(JSON.stringify({
+      name: config.brand.name, short_name: config.brand.name, start_url: '/seguimiento', scope: '/', display: 'standalone',
+      background_color: '#0b0b0d', theme_color: '#0b0b0d', lang: 'es-AR',
+      icons: [{ src: '/static/img/icon-192.png', sizes: '192x192', type: 'image/png' }, { src: '/static/img/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }],
+    }));
+  });
 
   app.use(express.urlencoded({ extended: true, limit: '1mb', parameterLimit: 2000 }));
   app.use(session({

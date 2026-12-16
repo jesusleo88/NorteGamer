@@ -7,7 +7,6 @@ const { badRequest, conflict, notFound } = require('../lib/errors');
 const { transition, addHistory, assertStatus, getBalance } = require('./workflow');
 const { createDocument, loadBase } = require('./documents');
 const { audit } = require('../lib/audit');
-const { notifySafe } = require('../lib/notifier');
 
 const paymentSchema = z.object({
   amount: reqStr(1, 30, 'Indicá el importe'),
@@ -94,7 +93,6 @@ async function prepareReturn(ticketId, input, actor) {
     await audit(actor, 'devolucion.preparar', { entity: 'document', entityId: doc.id, ticketId, details: { code: doc.code, modality: d.modality, balance: bal.balance } }, trx);
     return { client, number: ticket.number };
   });
-  notifySafe({ ticketId, recipient: out.client.email, template: 'firma_pendiente', payload: { number: out.number, name: out.client.first_name, doc: 'Acta de devolución' } });
 }
 
 async function closeTicket(ticketId, notes, actor) {

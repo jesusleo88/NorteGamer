@@ -44,6 +44,22 @@ const config = {
       pass: process.env.SMTP_PASS,
       from: process.env.SMTP_FROM,
     },
+    // WhatsApp Business (API oficial de Meta). Se activa al definir el token y el ID del número.
+    whatsapp: {
+      token: process.env.WHATSAPP_TOKEN || '',
+      phoneNumberId: process.env.WHATSAPP_PHONE_NUMBER_ID || '',
+      template: process.env.WHATSAPP_TEMPLATE || 'novedad_ticket',
+      lang: process.env.WHATSAPP_TEMPLATE_LANG || 'es_AR',
+      apiUrl: (process.env.WHATSAPP_API_URL || 'https://graph.facebook.com/v21.0').replace(/\/$/, ''),
+      countryCode: String(process.env.WHATSAPP_COUNTRY_CODE || '54').replace(/\D/g, ''),
+    },
+    // Notificaciones push del portal (gratis). Si no se definen, las claves se generan y guardan en la base.
+    push: {
+      enabled: process.env.PUSH_ENABLED !== 'false',
+      publicKey: process.env.VAPID_PUBLIC_KEY || '',
+      privateKey: process.env.VAPID_PRIVATE_KEY || '',
+      subject: process.env.VAPID_SUBJECT || '',
+    },
   },
   demoPassword: process.env.DEMO_PASSWORD || 'Demo1234!',
   timezone: 'America/Argentina/Buenos_Aires',
